@@ -1,8 +1,11 @@
+// File version: 0.2.0
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {axis,cloudAxes} from '../plot.mjs';
+import {axis,cloudAxes} from '../rmc_studio/web/point-cloud.mjs';
+import {axis as compatibilityAxis} from '../plot.mjs';
 
 test('a single point and two close points keep distinct physical ticks and the origin',()=>{
+ assert.equal(compatibilityAxis,axis);
  for(const points of [[[-.31,.87]],[[-.31,.87],[-.32,.89]]]){
   const [x,z]=cloudAxes(points);
   for(const domain of [x,z]){

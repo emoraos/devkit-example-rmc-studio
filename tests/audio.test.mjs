@@ -1,6 +1,8 @@
+// File version: 0.2.0
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {direction} from '../audio.mjs';
+import {direction} from '../rmc_studio/web/stereo-direction.mjs';
+import {direction as compatibilityDirection} from '../audio.mjs';
 
 let seed=2;
 const wave=Float32Array.from({length:4200},()=>{
@@ -11,6 +13,7 @@ const left=wave.slice(21,4117);
 const ofLag=lag=>wave.slice(21+lag,4117+lag);
 
 test('left and right delays have different physical signs',()=>{
+ assert.equal(compatibilityDirection, direction);
  for (const lag of [-3,-1,1,3]){
   const sample=direction(left,ofLag(lag),48000);
   assert.equal(sample.state,'live');

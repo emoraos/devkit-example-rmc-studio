@@ -1,11 +1,22 @@
+# File version: 0.2.0
 import base64
 import json
 import math
+from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 import unittest
 
 import numpy as np
 from radar import C, Profile, PhaseTrace, estimate, spectrum
+from rmc_studio.access import CaptureSelection, load_access
+from rmc_studio.radar import (
+    RadarProfile,
+    RadarStreams as PackagedRadarStreams,
+    estimate_points,
+    parse_metrics,
+)
+from rmc_studio.web import __name__ as web_package_name
 from streams import RadarStreams
 
 DIGEST = "a" * 64
@@ -27,6 +38,36 @@ def iq(x=0, y=0, phase=0):
 
 
 class RadarTest(unittest.TestCase):
+    def test_public_imports_and_access_file_are_stable(self):
+        self.assertIs(Profile, RadarProfile)
+        self.assertIs(estimate, estimate_points)
+        self.assertIs(RadarStreams, PackagedRadarStreams)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "access.json"
+            path.write_text(json.dumps({
+                "schema":"finnox.app.access/1","gateway_id":"demo","host":"127.0.0.1",
+                "port":1883,"username":"app","password":"secret","tls":False,
+            }), encoding="utf-8")
+            access = load_access(path)
+        self.assertEqual((access.gateway_id, access.port), ("demo", 1883))
+        self.assertNotIn("secret", repr(access))
+        selection = CaptureSelection("demo","radar","instance","capture")
+        self.assertEqual(
+            selection.subscriptions("vitals"),
+            [(selection.iq_topic,0),(selection.vitals_root+"+/json",0)],
+        )
+        self.assertEqual(web_package_name, "rmc_studio.web")
+
+    def test_invalid_metrics_and_access_tokens_are_rejected(self):
+        metrics = parse_metrics({"metrics":{
+            "heart_rate":{"value":72,"valid":True,"confidence":1.2},
+            "respiratory_rate":{"value":-1,"valid":True},
+        }})
+        self.assertEqual(metrics["heart_rate"], {"value":72.0,"confidence":None})
+        self.assertEqual(metrics["respiratory_rate"]["value"], None)
+        with self.assertRaises(ValueError):
+            CaptureSelection("bad topic","radar","instance","capture")
+
     def test_marked_left_right_and_elevation(self):
         profile = Profile.from_frame(PROFILE)
         for x, y in [(-.32,.21),(.32,.21),(-.32,-.21),(.32,-.21)]:

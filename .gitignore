@@ -1,5 +1,8 @@
+# File version: 0.2.0
 __pycache__/
 *.pyc
 .venv/
+*.egg-info/
+.pytest_cache/
 dist/
 build/

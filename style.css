@@ -1,13 +1,2 @@
-:root{font-family:system-ui,sans-serif;color:#1a1e29;background:#e2effa;line-height:1.55;font-synthesis:none}
-*{box-sizing:border-box} body{margin:0} main{max-width:1100px;margin:0 auto;padding:24px 28px 48px}
-header,.heading,.controls{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-header{border-bottom:1px solid #b6ccec;padding:0 0 18px}.brand{color:#1f48d2;font-weight:750}
-h1{font-size:clamp(26px,5vw,42px);letter-spacing:-.035em;margin:20px 0}h2{font-size:19px;margin:0 0 10px}
-section{background:#fff;border-radius:16px;padding:18px 20px;margin:0 0 14px;min-width:0}
-p{margin:8px 0;color:#404a63}button,select{font:inherit;padding:6px 12px;border:1px solid #b1c4e2;border-radius:7px;color:#1a1e29;background:white}
-button{cursor:pointer}.primary{background:#1f48d2;color:#fff;border-color:#1f48d2}button:disabled{opacity:.5;cursor:default}
-output{color:#223d89;background:#dbe6ff;padding:5px 12px;border-radius:99px;font-weight:600}output[data-tone=green]{background:#d3fae7;color:#12593a}output[data-tone=amber]{background:#fff1b8;color:#654a10}
-dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 20px}dl div{min-width:0}
-dt{font-size:13px;color:#495775}dd{margin:1px 0 0;font-weight:650;font-variant-numeric:tabular-nums}dd.digest{overflow-wrap:anywhere;font:12px ui-monospace,monospace}
-canvas{width:100%;height:auto;display:block;border-radius:10px;background:#1a1e29}
-.controls{justify-content:flex-start;margin-bottom:12px}select{max-width:100%}.readings dd{font-size:22px}.placeholder{color:#596783}
+/* Compatibility entry. File version: 0.2.0 */
+@import url("./rmc_studio/web/style.css");

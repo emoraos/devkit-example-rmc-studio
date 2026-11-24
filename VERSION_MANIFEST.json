@@ -1,0 +1,144 @@
+{
+  "files": {
+    ".gitignore": {
+      "version": "0.2.0"
+    },
+    "LICENSE": {
+      "version": "0.1.0"
+    },
+    "README.md": {
+      "version": "0.2.0"
+    },
+    "README.zh-CN.md": {
+      "version": "0.2.0"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "version": "0.2.0"
+    },
+    "VERSION": {
+      "version": "0.2.0"
+    },
+    "VERSION_MANIFEST.json": {
+      "version": "0.2.0"
+    },
+    "app.mjs": {
+      "version": "0.2.0"
+    },
+    "audio.mjs": {
+      "version": "0.2.0"
+    },
+    "docs/API.md": {
+      "version": "0.2.0"
+    },
+    "index.html": {
+      "version": "0.2.0"
+    },
+    "launch.py": {
+      "version": "0.2.0"
+    },
+    "plot.mjs": {
+      "version": "0.2.0"
+    },
+    "pyproject.toml": {
+      "version": "0.2.0"
+    },
+    "radar.py": {
+      "version": "0.2.0"
+    },
+    "requirements.txt": {
+      "version": "0.1.0"
+    },
+    "rmc_studio/__init__.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/__main__.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/access.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/cli.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/mqtt.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/__init__.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/point_cloud.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/profile.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/signal.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/streams.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/radar/vitals.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/server.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/__init__.py": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/index.html": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/point-cloud.mjs": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/stereo-direction.mjs": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/stereo-worklet.mjs": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/style.css": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/ui.mjs": {
+      "version": "0.2.0"
+    },
+    "rmc_studio/web/vitals-view.mjs": {
+      "version": "0.2.0"
+    },
+    "stereo-worklet.mjs": {
+      "version": "0.2.0"
+    },
+    "streams.py": {
+      "version": "0.2.0"
+    },
+    "style.css": {
+      "version": "0.2.0"
+    },
+    "tests/audio.test.mjs": {
+      "version": "0.2.0"
+    },
+    "tests/plot.test.mjs": {
+      "version": "0.2.0"
+    },
+    "tests/test_radar.py": {
+      "version": "0.2.0"
+    },
+    "tests/test_server.py": {
+      "version": "0.2.0"
+    },
+    "tests/vitals-view.test.mjs": {
+      "version": "0.2.0"
+    },
+    "tools/check_readmes.py": {
+      "version": "0.2.0"
+    },
+    "tools/version_manifest.py": {
+      "version": "0.2.0"
+    }
+  },
+  "release": "0.2.0",
+  "schema": "emoraos.file-version-manifest/1"
+}
