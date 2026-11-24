@@ -61,7 +61,9 @@ def listener(mode: str, language: str, stream: Any) -> ThreadingHTTPServer:
             )
             self.send_header(
                 "Permissions-Policy",
-                "microphone=(self)" if mode == "mic" else "microphone=()",
+                "microphone=(self)"
+                if mode in {"mic", "studio"}
+                else "microphone=()",
             )
             self.end_headers()
             try:

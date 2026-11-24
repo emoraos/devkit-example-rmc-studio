@@ -12,3 +12,5 @@ dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr)
 dt{font-size:13px;color:#495775}dd{margin:1px 0 0;font-weight:650;font-variant-numeric:tabular-nums}dd.digest{overflow-wrap:anywhere;font:12px ui-monospace,monospace}
 canvas{width:100%;height:auto;display:block;border-radius:10px;background:#1a1e29}
 .controls{justify-content:flex-start;margin-bottom:12px}select{max-width:100%}.readings dd{font-size:22px}.placeholder{color:#596783}
+.feature-nav{display:flex;gap:8px;margin:0 0 16px;padding:5px;background:#fff;border-radius:12px;width:max-content;max-width:100%;overflow:auto}
+.feature-nav button{border:0;background:transparent;white-space:nowrap}.feature-nav button[aria-pressed=true]{background:#1f48d2;color:#fff}

@@ -9,7 +9,7 @@ import {direction, SPACING_M, SOUND_M_S} from './stereo-direction.mjs';
 
 const words={
  en:{
-  cloud:'Radar point cloud',vitals:'Physiological signals',mic:'Dual-microphone direction',lang:'中文',
+  studio:'RMC Studio',cloud:'Radar point cloud',vitals:'Physiological signals',mic:'Dual-microphone direction',lang:'中文',
   connecting:'Connecting to Finnox…',reconnecting:'Reconnecting to Finnox…',access:'Check the MQTT app permissions and broker connection.',
   rf:'RF settings unavailable. Read ACTIVE on the radar in Finnox.',live:'Live',wait_iq:'Waiting for verified radar data.',
   wait_result:'Waiting for inference results. Check the service in Finnox.',stale:'Results expired. Check the service connection in Finnox.',
@@ -29,7 +29,7 @@ const words={
   direction:'Direction',browser:'Open this page in a browser with microphone support.',local:'Local page disconnected. Reopen the example.',
  },
  zh:{
-  cloud:'雷达点云',vitals:'生理信号',mic:'双麦声源定位',lang:'English',
+  studio:'RMC Studio',cloud:'雷达点云',vitals:'生理信号',mic:'双麦声源定位',lang:'English',
   connecting:'正在连接 Finnox…',reconnecting:'正在重新连接 Finnox…',access:'请检查 MQTT 应用权限和服务连接。',
   rf:'缺少有效射频设置，请在 Finnox 重新读取雷达 ACTIVE。',live:'实时',wait_iq:'正在等待已核验的雷达数据。',
   wait_result:'正在等待推理结果，请在 Finnox 检查服务状态。',stale:'结果已过期，请在 Finnox 检查服务连接。',
@@ -51,8 +51,9 @@ const words={
 };
 const el=id=>document.getElementById(id);
 const content=el('content');
-let language='en', mode, last;
+let language='en', mode, activeMode='cloud', last;
 const t=key=>words[language][key]??key;
+const selectedMode=()=>mode==='studio'?activeMode:mode;
 function node(tag, text, parent, css) {
  const item=document.createElement(tag);
  if(text!==undefined)item.textContent=text;
@@ -125,9 +126,9 @@ function graph(panel, series, labels, isTime=false) {
 }
 
 function radarData(data) {
- status(data.state);
+ status(data.states?.[selectedMode()]??data.state);
  content.replaceChildren();
- if(mode==='cloud'){
+ if(selectedMode()==='cloud'){
   const panel=section('cloud',false);
   const points=data.points.filter(point=>point.xyz_m!==null);
   if(points.length){
@@ -247,8 +248,29 @@ function languageChanged(){
  document.documentElement.lang=language==='zh'?'zh-CN':'en';
  el('language').textContent=t('lang');el('title').textContent=t(mode);
  document.title=t(mode)+' · RMC Studio';
- if(mode==='mic')micPage();
+ renderFeatureNav();
+ if(selectedMode()==='mic')micPage();
  else if(last)radarData(last);
+}
+function renderFeatureNav(){
+ const nav=el('features');
+ nav.hidden=mode!=='studio';
+ nav.replaceChildren();
+ if(nav.hidden)return;
+ for(const feature of ['cloud','vitals','mic']){
+  const button=node('button',t(feature),nav);
+  button.type='button';
+  button.dataset.feature=feature;
+  button.setAttribute('aria-pressed',String(activeMode===feature));
+  button.onclick=async()=>{
+   if(activeMode===feature)return;
+   if(activeMode==='mic')await stopMic();
+   activeMode=feature;
+   renderFeatureNav();
+   if(activeMode==='mic')micPage();
+   else if(last)radarData(last);
+  };
+ }
 }
 async function read() {
  const reply=await fetch('/data.json',{cache:'no-store',signal:AbortSignal.timeout(2000)});
@@ -256,14 +278,16 @@ async function read() {
  return reply.json();
 }
 async function radarPoll(){
- try{last=await read();radarData(last);}catch{status('local');content.replaceChildren();}
+ try{last=await read();if(!(mode==='studio'&&activeMode==='mic'))radarData(last);}
+ catch{status('local');content.replaceChildren();}
  setTimeout(radarPoll,300);
 }
 try{
  const initial=await read();mode=initial.mode;language=initial.language;
+ if(mode==='studio')activeMode='cloud';
  el('language').onclick=()=>{language=language==='en'?'zh':'en';languageChanged();};
  languageChanged();
- if(mode!=='mic')await radarPoll();
+ if(selectedMode()!=='mic')await radarPoll();
  else {
   setInterval(()=>{if(input&&performance.now()-lastAudio>1000){sample=null;micState='quiet';renderDirection();}},1000);
   addEventListener('pagehide',()=>input?.getTracks().forEach(track=>track.stop()));

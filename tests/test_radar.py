@@ -10,6 +10,7 @@ import unittest
 import numpy as np
 from radar import C, Profile, PhaseTrace, estimate, spectrum
 from rmc_studio.access import CaptureSelection, load_access
+from rmc_studio.cli import parser
 from rmc_studio.radar import (
     RadarProfile,
     RadarStreams as PackagedRadarStreams,
@@ -56,6 +57,11 @@ class RadarTest(unittest.TestCase):
             selection.subscriptions("vitals"),
             [(selection.iq_topic,0),(selection.vitals_root+"+/json",0)],
         )
+        self.assertEqual(
+            selection.subscriptions("studio"),
+            [(selection.iq_topic,0),(selection.vitals_root+"+/json",0)],
+        )
+        self.assertEqual(parser().parse_args([]).mode, "studio")
         self.assertEqual(web_package_name, "rmc_studio.web")
 
     def test_invalid_metrics_and_access_tokens_are_rejected(self):
@@ -126,6 +132,55 @@ class RadarTest(unittest.TestCase):
         self.assertEqual(streams.snapshot()["state"],"reconnecting")
         cloud=RadarStreams("demo","radar","instance","capture","cloud")
         self.assertEqual(cloud.topics,[(cloud.iq_topic,0)])
+
+    def test_integrated_studio_decodes_iq_and_results_together(self):
+        now = [200.]
+        streams = RadarStreams("demo", "radar", "instance", "capture", "studio", clock=lambda: now[0])
+        streams.network = "connected"
+
+        def send(topic, value):
+            result = {"device_id": "radar", "instance_id": "instance", "fixture": False} | value
+            streams.on_message(
+                None,
+                None,
+                SimpleNamespace(
+                    topic=topic,
+                    retain=False,
+                    payload=json.dumps(result).encode(),
+                ),
+            )
+
+        send(streams.iq_topic, PROFILE | {
+            "schema": "finnox.cap.radar.iq.sample/1",
+            "stream_id": "capture",
+            "sequence": 0,
+            "device_time": {"clock_domain": "radar_boot_us", "value": 25_000},
+            "quality": {"valid": True},
+            "data": {
+                "shape": [2,2,256,2],
+                "axes": ["rx","chirp","sample","iq"],
+                "dtype": "int16_le",
+                "encoding": "base64",
+                "values": base64.b64encode(iq()).decode(),
+            },
+        })
+        send(streams.result_root + "capture_ws1/json", {
+            "schema": "finnox.cap.radar.vitals.sample/1",
+            "capture_session": "capture",
+            "stream_id": "capture_ws1",
+            "result_sequence": 0,
+            "status": "valid",
+            "metrics": {
+                "heart_rate": {"value": 68, "valid": True, "confidence": .7},
+                "respiratory_rate": {"value": 14, "valid": True},
+            },
+        })
+        snapshot = streams.snapshot()
+        self.assertEqual(len(streams.topics), 2)
+        self.assertIsNotNone(snapshot["profile"])
+        self.assertEqual(snapshot["states"]["cloud"], "live")
+        self.assertEqual(snapshot["states"]["vitals"], "live")
+        self.assertEqual(snapshot["metrics"]["heart_rate"]["value"], 68)
 
 
 if __name__ == '__main__':

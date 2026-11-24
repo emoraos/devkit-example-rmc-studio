@@ -60,7 +60,7 @@ RMC Studio: http://127.0.0.1:<端口>
 
 ## 启动
 
-在 Finnox 打开 **示例程序 → RMC Studio**，选择程序并选中已连接的 RMC。Finnox 会启动所需采集，并传入设备、实例、会话和 Broker 连接文件。
+在 Finnox 打开 **示例程序 → RMC Studio**，选中已连接的 RMC。Finnox 会启动所需采集，并在一个窗口里显示点云、生理信号和双麦三个标签。同一窗口也支持下面的独立 `--mode` 启动方式。
 
 若要对已经运行的兼容采集启动干净克隆，请填入当前系统的实际值：
 
@@ -80,7 +80,7 @@ python launch.py --mode vitals --language zh \
 python launch.py --mode mic --language en --open-browser
 ```
 
-安装后可用 `python -m rmc_studio`，参数与上面相同。根目录 `launch.py` 继续作为 Finnox 打包入口。
+不传 `--mode` 时，`python launch.py` 和 `python -m rmc_studio` 都启动集成式 Studio。根目录 `launch.py` 继续作为 Finnox 打包入口，并与桌面启动器传入的参数保持一致。
 
 ## 公共 import
 

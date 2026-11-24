@@ -101,9 +101,9 @@ class CaptureSelection:
         return f"{self.radar_prefix}radar.vitals/stream/"
 
     def subscriptions(self, mode: str) -> list[tuple[str, int]]:
-        if mode not in {"cloud", "vitals", "mic"}:
+        if mode not in {"cloud", "vitals", "studio", "mic"}:
             raise ValueError(f"Unsupported mode: {mode}")
         topics = [] if mode == "mic" else [(self.iq_topic, 0)]
-        if mode == "vitals":
+        if mode in {"vitals", "studio"}:
             topics.append((f"{self.vitals_root}+/json", 0))
         return topics

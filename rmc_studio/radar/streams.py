@@ -140,7 +140,7 @@ class RadarStreams:
                 ):
                     self.iq(frame, now)
                 elif (
-                    self.mode == "vitals"
+                    self.mode in {"vitals", "studio"}
                     and frame.get("schema") == "finnox.cap.radar.vitals.sample/1"
                 ):
                     self.result(message.topic, frame, now)
@@ -212,6 +212,11 @@ class RadarStreams:
                 self.last_cloud = now
         else:
             bins, power = spectrum(raw)
+            if self.mode == "studio" and (
+                self.last_cloud is None or now - self.last_cloud >= 0.09
+            ):
+                self.points = estimate_points(bins, power, profile)
+                self.last_cloud = now
             sample = self.trace.update(bins, power, timestamp, profile.frame_hz)
             if sample is None or sample[0] == 0:
                 self.phase_samples.clear()
@@ -231,14 +236,24 @@ class RadarStreams:
             fresh = self.vitals.fresh(now)
             if self.network != "connected":
                 state = self.network
-            elif self.mode == "cloud":
+                cloud_state = vitals_state = state
+            elif self.mode in {"cloud", "studio"}:
                 state = "rf" if iq and self.rf_error else "live" if iq else "wait_iq"
+                cloud_state = state
+                vitals_state = (
+                    "live" if self.vitals.result_state == "valid" else "quality"
+                ) if fresh else (
+                    "stale" if self.vitals.last_result is not None else "wait_result"
+                )
             else:
                 state = (
                     "live" if self.vitals.result_state == "valid" else "quality"
                 ) if fresh else ("stale" if self.vitals.last_result is not None else "wait_result")
+                cloud_state = state
+                vitals_state = state
             return {
                 "state": state,
+                "states": {"cloud": cloud_state, "vitals": vitals_state},
                 "profile": asdict(self.profile) if iq and self.profile else None,
                 "geometry": [TX_X_MM, RX_Y_MM],
                 "points": self.points if iq else [],

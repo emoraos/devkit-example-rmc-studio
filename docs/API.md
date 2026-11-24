@@ -8,6 +8,7 @@
 
 - `cloud`: the capture IQ topic.
 - `vitals`: the capture IQ topic and `radar.vitals/stream/+/json`.
+- `studio`: both radar topics for the integrated UI.
 - `mic`: no MQTT topics.
 
 This package does not scan USB or RF. Finnox remains the discovery owner.
@@ -45,6 +46,8 @@ RF frequency fields are hertz, `range_bin_m` is metres and `centre_hz` is hertz.
 `VitalsTracker(result_root, capture_id, clock=monotonic)` parses the existing result topic and checks capture identity, stream generation and result sequence. `snapshot(now)` returns metrics and `[relative_seconds, heart_rate, respiration_rate]` rows. A gap is represented by `[relative_seconds, null, null]`. Both collections are empty after five seconds without a result.
 
 `RadarStreams` combines the existing MQTT callback boundary, IQ decoding and these trackers. `snapshot()` returns `state`, `profile`, `geometry`, `points`, `phase`, `phase_range`, `metrics` and `rates`. IQ and cloud values expire after two seconds; remote results expire after five seconds.
+
+With no `--mode`, the CLI starts the integrated `studio` mode used by the Finnox desktop launcher. It exposes point-cloud, vitals and stereo tabs in one loopback page. Explicit `--mode cloud`, `--mode vitals` and `--mode mic` run one reference program.
 
 ## Browser algorithms
 

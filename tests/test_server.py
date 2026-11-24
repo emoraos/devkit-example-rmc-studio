@@ -21,6 +21,7 @@ class ServerTest(unittest.TestCase):
             with urlopen(base + "/", timeout=2) as reply:
                 page = reply.read().decode()
                 self.assertIn("RMC Studio", page)
+                self.assertIn('id="features"', page)
                 self.assertEqual(reply.headers["Permissions-Policy"], "microphone=(self)")
             with urlopen(base + "/app.mjs", timeout=2) as reply:
                 self.assertIn("File version: 0.2.0", reply.read().decode())
@@ -28,6 +29,18 @@ class ServerTest(unittest.TestCase):
                 self.assertIn("cloudAxes", reply.read().decode())
             with urlopen(base + "/data.json", timeout=2) as reply:
                 self.assertEqual(json.load(reply), {"mode": "mic", "language": "zh"})
+        finally:
+            server.shutdown()
+            server.server_close()
+        thread.join(timeout=2)
+
+    def test_integrated_mode_allows_the_microphone_feature(self):
+        server = listener("studio", "en", None)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with urlopen(f"http://127.0.0.1:{server.server_port}/", timeout=2) as reply:
+                self.assertEqual(reply.headers["Permissions-Policy"], "microphone=(self)")
         finally:
             server.shutdown()
             server.server_close()

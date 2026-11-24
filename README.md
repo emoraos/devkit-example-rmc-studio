@@ -60,7 +60,7 @@ The command exits after printing the URL.
 
 ## Launch
 
-From Finnox, open **Examples → RMC Studio**, choose a program and select a connected RMC. Finnox starts the required capture and passes the device, instance, capture and Broker access file.
+From Finnox, open **Examples → RMC Studio** and select a connected RMC. Finnox starts the required capture and opens one window with point-cloud, physiological-signal and stereo tabs. The same window also accepts the standalone `--mode` options below.
 
 To run a clean clone against a compatible capture that is already running, use the values from that system:
 
@@ -80,7 +80,7 @@ The stereo example needs only the system USB audio input:
 python launch.py --mode mic --language en --open-browser
 ```
 
-`python -m rmc_studio` accepts the same arguments after installation. The root `launch.py` remains the Finnox packaging entry.
+With no `--mode`, `python launch.py` and `python -m rmc_studio` start the integrated Studio. The root `launch.py` remains the Finnox packaging entry and matches the launcher's argument set.
 
 ## Public imports
 

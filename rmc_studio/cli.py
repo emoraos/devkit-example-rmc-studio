@@ -14,12 +14,19 @@ from .access import AccessFile, CaptureSelection, load_access
 from .mqtt import connect
 from .server import listener
 
-RADAR_MODES = {"cloud", "vitals"}
+RADAR_MODES = {"cloud", "vitals", "studio"}
 
 
 def parser() -> argparse.ArgumentParser:
-    command = argparse.ArgumentParser(description="Run one RMC Studio example")
-    command.add_argument("--mode", choices=("cloud", "vitals", "mic"), required=True)
+    command = argparse.ArgumentParser(
+        description="Run integrated RMC Studio or one standalone example"
+    )
+    command.add_argument(
+        "--mode",
+        choices=("studio", "cloud", "vitals", "mic"),
+        default="studio",
+        help="Run the integrated RMC Studio or one standalone example",
+    )
     command.add_argument("--language", choices=("zh", "en"), default="en")
     command.add_argument("--access", type=Path)
     command.add_argument("--device")
