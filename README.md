@@ -20,12 +20,14 @@ The code is validated on Ubuntu. The Python and browser layers have no Linux-onl
 ## Install from zero
 
 ```sh
-git clone https://github.com/emoraos/devkit-example-rmc-studio.git
+git clone git@github.com:emoraos/devkit-example-rmc-studio.git
 cd devkit-example-rmc-studio
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .
 ```
+
+The GitHub repository is access-controlled. Configure an account with read access and an SSH key before cloning.
 
 The shortest check does not open a device:
 

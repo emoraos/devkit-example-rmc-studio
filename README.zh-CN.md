@@ -20,12 +20,14 @@ Finnox 负责硬件发现和推理服务。本仓库读取 Finnox 选中的一�
 ## 从零安装
 
 ```sh
-git clone https://github.com/emoraos/devkit-example-rmc-studio.git
+git clone git@github.com:emoraos/devkit-example-rmc-studio.git
 cd devkit-example-rmc-studio
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install -e .
 ```
+
+GitHub 仓库当前受账号权限控制。克隆前请为有读取权限的账号配置 SSH key。
 
 最短检查不打开设备：
 
