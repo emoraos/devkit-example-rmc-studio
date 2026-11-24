@@ -1,4 +1,5 @@
 import {direction, SPACING_M, SOUND_M_S} from './audio.mjs';
+import {axis, cloudAxes} from './plot.mjs';
 
 const words={
  en:{
@@ -53,9 +54,10 @@ function node(tag, text, parent, css) {
  parent?.append(item);
  return item;
 }
-function section(title) {
+function section(title, showTitle=true) {
  const panel=node('section',undefined,content);
- node('h2',t(title),panel);
+ panel.dataset.label=t(title);
+ if(showTitle)node('h2',t(title),panel);
  return panel;
 }
 function list(panel, rows, css) {
@@ -76,26 +78,27 @@ function status(state) {
 function canvas(panel) {
  const view=node('canvas',undefined,panel);
  view.role='img';
- view.ariaLabel=panel.querySelector('h2').textContent;
+ view.ariaLabel=panel.dataset.label;
  view.width=900;view.height=285;
  return view.getContext('2d');
 }
 const colours=['#36b6ff','#51f4a6'];
-function formatTime(value){return value.toFixed(1)+' s';}
 function graph(panel, series, labels, isTime=false) {
  const ctx=canvas(panel), x0=65,x1=875,y0=18,y1=250;
  ctx.font='14px system-ui';ctx.fillStyle='#e2effa';ctx.strokeStyle='#485675';
  const points=series.flatMap(row=>row.values.filter(p=>p[1]!==null));
  if(!points.length)return;
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- const a=Math.min(...xs),b=Math.max(...xs), c=Math.min(...ys),d=Math.max(...ys);
- const x=v=>x0+(v-a)/Math.max(.01,b-a)*(x1-x0);
- const y=v=>d===c?(y0+y1)/2:y1-(v-c)/(d-c)*(y1-y0);
- for(let i=0;i<=4;i++){
-  const u=i/4;
-  ctx.fillText(isTime?formatTime(a+(b-a)*u):(a+(b-a)*u).toFixed(1)+' m',x0+(x1-x0)*u-22,272);
-  ctx.fillText((d-(d-c)*u).toFixed(1),12,y0+(y1-y0)*u);
-  ctx.beginPath();ctx.moveTo(x0,y0+(y1-y0)*u);ctx.lineTo(x1,y0+(y1-y0)*u);ctx.stroke();
+ const [horizontal,vertical]=isTime
+  ? [axis(Math.min(...xs),Math.max(...xs),.2),axis(Math.min(...ys),Math.max(...ys),.2)]
+  : cloudAxes(points);
+ const x=v=>x0+(v-horizontal.lower)/(horizontal.upper-horizontal.lower)*(x1-x0);
+ const y=v=>y1-(v-vertical.lower)/(vertical.upper-vertical.lower)*(y1-y0);
+ for(const tick of horizontal.ticks)
+  ctx.fillText(tick.toFixed(horizontal.decimals)+(isTime?' s':' m'),x(tick)-24,272);
+ for(const tick of vertical.ticks){
+  ctx.fillText(tick.toFixed(vertical.decimals)+(isTime?'':' m'),8,y(tick)+4);
+  ctx.beginPath();ctx.moveTo(x0,y(tick));ctx.lineTo(x1,y(tick));ctx.stroke();
  }
  series.forEach(({values},i)=>{
   ctx.strokeStyle=colours[i];ctx.fillStyle=colours[i];ctx.lineWidth=2;
@@ -119,7 +122,7 @@ function radarData(data) {
  status(data.state);
  content.replaceChildren();
  if(mode==='cloud'){
-  const panel=section('cloud');
+  const panel=section('cloud',false);
   const points=data.points.filter(point=>point.xyz_m!==null);
   if(points.length){
    graph(panel,[{values:points.map(({xyz_m:[x,y,z]})=>[x,z,y])}],[]);
@@ -159,7 +162,7 @@ function radarData(data) {
 let micState='micReady', devices=[], selected='', input, context, worklet, readout, micBusy=false, lastAudio=0, controls;
 function micPage() {
  content.replaceChildren();
- const panel=section('mic'), bar=node('div',undefined,panel,'controls');
+ const panel=section('mic',false), bar=node('div',undefined,panel,'controls');
  const allow=node('button',t('allow'),bar), label=node('label',t('device')+' ',bar);
  const picker=node('select',undefined,label);
  node('option',t('choose'),picker).value='';

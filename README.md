@@ -35,6 +35,6 @@ The waveform is a local radar observable. The current inference results supply r
 ## Check | 测试
 
     python -m unittest discover -s tests
-    node --test tests/audio.test.mjs
+    node --test tests/*.test.mjs
 
 Tests generate IQ and stereo samples mathematically. The source tree uses original example code under MIT. It does not package the legacy RMC demo, vendor libraries, a model, or a service deployment.

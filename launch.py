@@ -11,6 +11,7 @@ ASSETS = Path(__file__).resolve().parent
 FILES = {"/": ("index.html", "text/html; charset=utf-8"),
          "/style.css": ("style.css", "text/css; charset=utf-8"),
          "/app.mjs": ("app.mjs", "application/javascript"),
+         "/plot.mjs": ("plot.mjs", "application/javascript"),
          "/audio.mjs": ("audio.mjs", "application/javascript"),
          "/stereo-worklet.mjs": ("stereo-worklet.mjs", "application/javascript")}
 
