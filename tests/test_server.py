@@ -1,6 +1,6 @@
 """Loopback server tests.
 
-File version: 0.2.0
+File version: 0.2.1
 """
 
 import json
@@ -8,7 +8,7 @@ import threading
 import unittest
 from urllib.request import urlopen
 
-from rmc_studio.server import listener
+from rmc_studio.server import WEB_ROOT, listener
 
 
 class ServerTest(unittest.TestCase):
@@ -24,9 +24,11 @@ class ServerTest(unittest.TestCase):
                 self.assertIn('id="features"', page)
                 self.assertEqual(reply.headers["Permissions-Policy"], "microphone=(self)")
             with urlopen(base + "/app.mjs", timeout=2) as reply:
-                self.assertIn("File version: 0.2.0", reply.read().decode())
+                self.assertEqual(reply.read(), (WEB_ROOT / "ui.mjs").read_bytes())
             with urlopen(base + "/point-cloud.mjs", timeout=2) as reply:
                 self.assertIn("cloudAxes", reply.read().decode())
+            with urlopen(base + "/stereo/direction.mjs", timeout=2) as reply:
+                self.assertEqual(reply.read(), (WEB_ROOT.parent / "stereo/direction.mjs").read_bytes())
             with urlopen(base + "/data.json", timeout=2) as reply:
                 self.assertEqual(json.load(reply), {"mode": "mic", "language": "zh"})
         finally:

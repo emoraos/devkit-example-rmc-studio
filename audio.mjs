@@ -1,2 +1,2 @@
-// Compatibility import. File version: 0.2.0
-export * from './rmc_studio/web/stereo-direction.mjs';
+// Compatibility import. File version: 0.2.1
+export * from './rmc_studio/stereo/direction.mjs';

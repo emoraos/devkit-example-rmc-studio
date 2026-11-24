@@ -1,17 +1,18 @@
 """Command-line lifecycle for one RMC Studio example.
 
-File version: 0.2.0
+File version: 0.2.1
 """
 
 from __future__ import annotations
 
 import argparse
+from contextlib import nullcontext
 from pathlib import Path
 import sys
 import webbrowser
 
-from .access import AccessFile, CaptureSelection, load_access
-from .mqtt import connect
+from .access import CaptureSelection, load_access
+from .mqtt import radar_subscription
 from .server import listener
 
 RADAR_MODES = {"cloud", "vitals", "studio"}
@@ -41,41 +42,24 @@ def parser() -> argparse.ArgumentParser:
     return command
 
 
-def _radar_connection(args: argparse.Namespace) -> tuple[object, object]:
-    from .radar import RadarStreams
-
+def _radar_connection(args: argparse.Namespace):
     if not all((args.access, args.device, args.instance, args.capture)):
         raise ValueError(
             "Radar modes require --access, --device, --instance and --capture"
         )
-    access: AccessFile = load_access(args.access)
+    access = load_access(args.access)
     selection = CaptureSelection(
         access.gateway_id, args.device, args.instance, args.capture
     )
-    streams = RadarStreams(
-        selection.gateway_id,
-        args.device,
-        args.instance,
-        args.capture,
-        args.mode,
-    )
-    client = connect(access, streams)
-    return streams, client
+    return radar_subscription(access, selection, mode=args.mode)
 
 
 def main(argv: list[str] | None = None) -> None:
     command = parser()
     args = command.parse_args(argv)
-    streams = client = None
     try:
-        if args.mode in RADAR_MODES:
-            streams, client = _radar_connection(args)
-            if not streams.ready.wait(8):
-                raise TimeoutError(
-                    "MQTT subscription was not ready after 8 s "
-                    f"(state: {streams.network})"
-                )
-        with listener(args.mode, args.language, streams) as server:
+        connection = _radar_connection(args) if args.mode in RADAR_MODES else nullcontext()
+        with connection as stream, listener(args.mode, args.language, stream) as server:
             url = f"http://127.0.0.1:{server.server_port}"
             print(f"RMC Studio: {url}", flush=True)
             if args.open_browser:
@@ -87,10 +71,6 @@ def main(argv: list[str] | None = None) -> None:
         pass
     except (OSError, RuntimeError, TimeoutError, ValueError) as error:
         command.exit(1, f"Cannot start RMC Studio: {error}\n")
-    finally:
-        if client is not None:
-            client.disconnect()
-            client.loop_stop()
 
 
 if __name__ == "__main__":

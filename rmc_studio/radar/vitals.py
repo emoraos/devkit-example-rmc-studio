@@ -1,6 +1,6 @@
 """Remote rate parsing, ordering, gaps and freshness.
 
-File version: 0.2.0
+File version: 0.2.1
 """
 
 from __future__ import annotations
@@ -77,13 +77,15 @@ class VitalsTracker:
 
         stream = frame.get("stream_id")
         sequence = frame.get("result_sequence")
+        if isinstance(sequence, str) and re.fullmatch(r"[0-9]{1,20}", sequence):
+            sequence = int(sequence)
         if (
             not isinstance(stream, str)
             or TOKEN.fullmatch(stream) is None
             or topic != f"{self.result_root}{stream}/json"
             or frame.get("capture_session") != self.capture_id
             or type(sequence) is not int
-            or sequence < 0
+            or not 0 <= sequence < 2**64
         ):
             return "rejected"
         generation = re.fullmatch(

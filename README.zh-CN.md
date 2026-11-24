@@ -29,19 +29,23 @@ python -m pip install -e .
 
 GitHub 仓库当前受账号权限控制。克隆前请为有读取权限的账号配置 SSH key。
 
-最短检查不打开设备：
+以下输入均由代码生成。安装后从源码目录逐条运行，可在没有设备或服务器时检查三个算法入口。
 
 ```sh
-python - <<'PY'
-from rmc_studio import __version__
-print(__version__)
-PY
+python -m examples.point_cloud
+python -m examples.vitals
+node examples/stereo_direction/main.mjs
 ```
 
-预期输出：
+源码目录为 [雷达点云](examples/point_cloud/)、[生理波形和推理结果](examples/vitals/)和[双麦声源定位](examples/stereo_direction/)。
+
+预期输出如下。第二条先输出本机相位，再解析一条示例推理消息。
 
 ```text
-0.2.0
+points=1 range=0.95 m
+local phase=0.25 rad at 0.025 s
+example rates=72 bpm, 15 breaths/min
+direction=R delay=62.5 µs
 ```
 
 不打开浏览器、也不使用麦克风，检查本机服务：
@@ -60,18 +64,23 @@ RMC Studio: http://127.0.0.1:<端口>
 
 ## 启动
 
-在 Finnox 打开 **示例程序 → RMC Studio**，选中已连接的 RMC。Finnox 会启动所需采集，并在一个窗口里显示点云、生理信号和双麦三个标签。同一窗口也支持下面的独立 `--mode` 启动方式。
+在 Finnox 打开 **示例程序 → RMC Studio**，选择点云、生理信号或双麦。两项雷达示例会用所选 RMC 启动所需采集。双麦示例直接打开系统音频选择。
 
 若要对已经运行的兼容采集启动干净克隆，请填入当前系统的实际值：
 
 ```sh
+export FINNOX_ACCESS="$PWD/viewer-access.json"
+export FINNOX_DEVICE_ID="rmc_0123456789ABCDEF01234567"
+export FINNOX_INSTANCE_ID="replace-with-current-instance"
+export FINNOX_CAPTURE_ID="replace-with-current-capture"
+
 python launch.py --mode cloud --language en \
-  --access <access.json> --device <device-id> \
-  --instance <instance-id> --capture <capture-id> --open-browser
+  --access "$FINNOX_ACCESS" --device "$FINNOX_DEVICE_ID" \
+  --instance "$FINNOX_INSTANCE_ID" --capture "$FINNOX_CAPTURE_ID" --open-browser
 
 python launch.py --mode vitals --language zh \
-  --access <access.json> --device <device-id> \
-  --instance <instance-id> --capture <capture-id> --open-browser
+  --access "$FINNOX_ACCESS" --device "$FINNOX_DEVICE_ID" \
+  --instance "$FINNOX_INSTANCE_ID" --capture "$FINNOX_CAPTURE_ID" --open-browser
 ```
 
 双麦示例只需要系统 USB 音频输入：
@@ -82,12 +91,26 @@ python launch.py --mode mic --language en --open-browser
 
 不传 `--mode` 时，`python launch.py` 和 `python -m rmc_studio` 都启动集成式 Studio。根目录 `launch.py` 继续作为 Finnox 打包入口，并与桌面启动器传入的参数保持一致。
 
+### 从已有采集订阅
+
+在 Finnox 启动原始 IQ 采集。先按开发包说明启用 Python SDK，再把变量设为当前 Viewer 连接文件和真实硬件 UID。选择生理信号时，采集也要启用远程推理。
+
+```sh
+export FINNOX_ACCESS="$PWD/viewer-access.json"
+export FINNOX_HARDWARE_UID="0123456789ABCDEF01234567"
+python -m examples.subscribe_radar "$FINNOX_ACCESS" "$FINNOX_HARDWARE_UID" --mode cloud
+```
+
+程序打印设备、采集 ID 和订阅状态。刚连上时可能为 `wait_iq`，收到首帧后可用同一接口读取快照。退出会关闭 SDK 和订阅连接，采集仍由 Finnox 管理。示例源码展示了两个 `with` 入口。 [subscribe_radar.py](examples/subscribe_radar.py)
+
 ## 公共 import
 
 从源码目录运行或执行 `pip install -e .` 后使用：
 
 ```python
 from rmc_studio import AccessFile, CaptureSelection, load_access
+from rmc_studio.discovery import discover_rmc, select_capture
+from rmc_studio.mqtt import radar_subscription
 from rmc_studio.radar import (
     PhaseTrace,
     RadarProfile,
@@ -109,7 +132,7 @@ from streams import RadarStreams
 
 ```js
 import {axis, cloudAxes} from './rmc_studio/web/point-cloud.mjs';
-import {direction, SPACING_M} from './rmc_studio/web/stereo-direction.mjs';
+import {direction, SPACING_M} from './rmc_studio/stereo/direction.mjs';
 import {confidencePercent} from './rmc_studio/web/vitals-view.mjs';
 ```
 
@@ -133,6 +156,7 @@ radar.py, streams.py              兼容 import
 app.mjs, index.html, style.css    兼容浏览器入口
 rmc_studio/
   access.py                       连接文件与单次采集身份校验
+  discovery.py                    Finnox SDK 目录和当前采集
   mqtt.py                         仅负责 Paho 连接
   server.py                       本机资源与 JSON 服务
   radar/
@@ -141,12 +165,13 @@ rmc_studio/
     signal.py                     相位展开
     vitals.py                     远程速率解析与时效
     streams.py                    IQ/结果状态机
+  stereo/direction.mjs            独立双麦定位算法
   web/
     index.html, ui.mjs, style.css 浏览器界面
     point-cloud.mjs               独立绘图坐标域
-    stereo-direction.mjs          独立方位算法
     stereo-worklet.mjs            AudioWorklet 采集适配器
     vitals-view.mjs               独立结果格式化
+examples/                         离线算法和 MQTT 最短调用
 tests/                             合成输入 Python/Node 测试
 tools/version_manifest.py          逐文件版本覆盖检查
 ```
@@ -165,12 +190,12 @@ git diff --check
 
 ## 版本文件
 
-当前发行版本为 `0.2.0`。可注释源码带有 `File version: 0.2.0`。`VERSION_MANIFEST.json` 为每个 Git 跟踪文件写明版本，包括 JSON、许可证、文本文件和清单自身。
+当前发行版本为 `0.2.1`。源码标记记录文件最后一次实质改动的发行版本。`VERSION_MANIFEST.json` 为每个 Git 跟踪文件写明版本，包括 JSON、许可证、文本文件和清单自身。
 
-修改文件或新增发行版本后，更新 `VERSION` 和源码标记，再运行：
+新发行时更新 `VERSION`、Python 包版本和实际修改的源码标记。通过 `--changed` 列出改动的文档或其他无源码标记文件。已有文件未改时保留原版本。
 
 ```sh
-python tools/version_manifest.py --write
+python tools/version_manifest.py --write --changed README.md README.zh-CN.md docs/API.md
 python tools/version_manifest.py --check
 ```
 

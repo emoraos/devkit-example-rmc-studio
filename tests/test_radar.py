@@ -1,4 +1,4 @@
-# File version: 0.2.0
+# File version: 0.2.1
 import base64
 import json
 import math
@@ -112,7 +112,7 @@ class RadarTest(unittest.TestCase):
                 "dtype":"int16_le","encoding":"base64","values":base64.b64encode(iq(phase=phase)).decode()},
             })
         self.assertEqual(streams.snapshot()["phase"], [[0,0]])
-        for generation, sequence in [(1,0),(1,2),(2,0),(1,3)]:
+        for generation, sequence in [(1,"0"),(1,"2"),(2,"0"),(1,"3"),(3,"18446744073709551616")]:
             now[0]+=.5
             stream=f"capture_ws{generation}"
             send(streams.result_root+stream+"/json",{

@@ -1,11 +1,11 @@
-// File version: 0.2.0
+// File version: 0.2.1
 import {axis, cloudAxes} from './point-cloud.mjs';
 import {
   confidencePercent,
   hasRateSamples,
   metricNumber,
 } from './vitals-view.mjs';
-import {direction, SPACING_M, SOUND_M_S} from './stereo-direction.mjs';
+import {direction, SPACING_M, SOUND_M_S} from '../stereo/direction.mjs';
 
 const words={
  en:{
@@ -189,6 +189,7 @@ function syncMicControls(){
  const {allow,start,stop,picker}=controls;
  allow.disabled=picker.disabled=micBusy||Boolean(input);
  start.disabled=micBusy||Boolean(input)||!selected;stop.disabled=micBusy||!input;
+ for(const button of el('features').querySelectorAll('button'))button.disabled=micBusy;
 }
 let sample;
 function renderDirection(){
@@ -263,7 +264,7 @@ function renderFeatureNav(){
   button.dataset.feature=feature;
   button.setAttribute('aria-pressed',String(activeMode===feature));
   button.onclick=async()=>{
-   if(activeMode===feature)return;
+   if(activeMode===feature||micBusy)return;
    if(activeMode==='mic')await stopMic();
    activeMode=feature;
    renderFeatureNav();
@@ -279,7 +280,7 @@ async function read() {
 }
 async function radarPoll(){
  try{last=await read();if(!(mode==='studio'&&activeMode==='mic'))radarData(last);}
- catch{status('local');content.replaceChildren();}
+ catch{if(selectedMode()!=='mic'){status('local');content.replaceChildren();}}
  setTimeout(radarPoll,300);
 }
 try{
@@ -287,9 +288,9 @@ try{
  if(mode==='studio')activeMode='cloud';
  el('language').onclick=()=>{language=language==='en'?'zh':'en';languageChanged();};
  languageChanged();
- if(selectedMode()!=='mic')await radarPoll();
- else {
+ if(mode==='mic'||mode==='studio'){
   setInterval(()=>{if(input&&performance.now()-lastAudio>1000){sample=null;micState='quiet';renderDirection();}},1000);
   addEventListener('pagehide',()=>input?.getTracks().forEach(track=>track.stop()));
  }
+ if(selectedMode()!=='mic')await radarPoll();
 }catch{status('local');}

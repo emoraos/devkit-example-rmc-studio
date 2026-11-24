@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Create or verify per-file release versions.
 
-File version: 0.2.0
+File version: 0.2.1
 """
 
 from __future__ import annotations
@@ -12,12 +12,13 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path("VERSION_MANIFEST.json")
 SCHEMA = "emoraos.file-version-manifest/1"
 COMMENTABLE = {".css", ".html", ".js", ".mjs", ".py", ".toml"}
+VERSION = r"[0-9]+\.[0-9]+\.[0-9]+"
+HEADER = re.compile(r"File version: (" + VERSION + r")(?![0-9.])")
 EXCLUDED_PARTS = {
     ".git",
     ".pytest_cache",
@@ -26,19 +27,16 @@ EXCLUDED_PARTS = {
     "build",
     "dist",
 }
-OLD_VERSIONS = {
-    "LICENSE": "0.1.0",
-    "requirements.txt": "0.1.0",
-}
 
 
 def release() -> str:
     value = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
-    match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", value)
-    if match is None:
+    if re.fullmatch(VERSION, value) is None:
         raise SystemExit(f"VERSION is not semantic: {value!r}")
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    if pyproject["project"]["version"] != value:
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    project = re.search(r"^\[project\]\s*\n([^\[]+)", pyproject, re.MULTILINE)
+    declared = re.search(r'^version\s*=\s*"([^"]+)"', project[1], re.MULTILINE) if project else None
+    if declared is None or declared[1] != value:
         raise SystemExit("VERSION and pyproject.toml project.version differ")
     return value
 
@@ -96,36 +94,42 @@ def files() -> list[str]:
     return sorted(names)
 
 
-def marker(path: str, version: str) -> str | None:
+def source_version(path: str) -> str | None:
     if Path(path).suffix not in COMMENTABLE:
         return None
     data = (ROOT / path).read_text(encoding="utf-8")
-    expected = f"File version: {version}"
-    return None if expected in data[:4096] else expected
+    match = HEADER.search(data[:4096])
+    if match is None:
+        raise ValueError(f"{path}: missing File version marker")
+    return match[1]
 
 
-def expected(version: str) -> dict[str, object]:
-    return {
-        "schema": SCHEMA,
-        "release": version,
-        "files": {
-            path: {"version": OLD_VERSIONS.get(path, version)}
-            for path in files()
-        },
-    }
+def version_file() -> dict:
+    return json.loads((ROOT / MANIFEST).read_text(encoding="utf-8"))
 
 
-def write(version: str) -> None:
-    value = expected(version)
+def write(version: str, changed: set[str]) -> None:
+    old = version_file().get("files", {}) if (ROOT / MANIFEST).exists() else {}
+    paths = set(files())
+    if unknown := changed - paths:
+        raise ValueError("Unknown changed files: " + ", ".join(sorted(unknown)))
+    changed |= {"VERSION", MANIFEST.as_posix()}
+    entries = {}
+    for path in sorted(paths):
+        marked = source_version(path)
+        if marked is not None and path in changed and marked != version:
+            raise ValueError(f"{path}: update its File version marker to {version}")
+        stored = old.get(path, {}).get("version", version)
+        entries[path] = {"version": marked or (version if path in changed else stored)}
+    value = {"schema": SCHEMA, "release": version, "files": entries}
     (ROOT / MANIFEST).write_text(
         json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
 
 
 def check(version: str) -> None:
-    path = ROOT / MANIFEST
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        value = version_file()
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
         raise SystemExit(f"Cannot read {MANIFEST}: {error}") from error
     if value.get("schema") != SCHEMA or value.get("release") != version:
@@ -148,14 +152,15 @@ def check(version: str) -> None:
             errors.append(f"{file}: entry is not an object")
             continue
         file_version = entry.get("version")
-        if not isinstance(file_version, str) or re.fullmatch(
-            r"\d+\.\d+\.\d+", file_version
-        ) is None:
+        if not isinstance(file_version, str) or re.fullmatch(VERSION, file_version) is None:
             errors.append(f"{file}: invalid version")
             continue
-        expected_marker = marker(file, file_version)
-        if expected_marker is not None:
-            errors.append(f"{file}: missing {expected_marker!r}")
+        try:
+            annotated = source_version(file)
+            if annotated is not None and annotated != file_version:
+                errors.append(f"{file}: source and manifest versions differ")
+        except ValueError as error:
+            errors.append(str(error))
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Version manifest covers {len(actual)} files at release {version}")
@@ -166,10 +171,14 @@ def main() -> None:
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--write", action="store_true")
     action.add_argument("--check", action="store_true")
+    parser.add_argument("--changed", nargs="+", default=[], metavar="PATH",
+                        help="tracked files revised for this release that carry no source marker")
     args = parser.parse_args()
+    if args.changed and not args.write:
+        parser.error("--changed requires --write")
     version = release()
     if args.write:
-        write(version)
+        write(version, set(args.changed))
         print(f"Wrote {MANIFEST} for release {version}")
         return
     try:
