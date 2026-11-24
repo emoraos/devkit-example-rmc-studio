@@ -174,7 +174,7 @@ python tools/version_manifest.py --write
 python tools/version_manifest.py --check
 ```
 
-The check compares the manifest with `git ls-files` plus non-ignored new files. It fails when a file is missing, an entry no longer exists, a source marker is missing, or a version is invalid.
+The check compares the manifest with `git ls-files` plus non-ignored new files when the source root is a Git checkout. An extracted source archive falls back to a filesystem scan. It fails when a file is missing, an entry no longer exists, a source marker is missing, or a version is invalid.
 
 ## Hardware and offline limits
 

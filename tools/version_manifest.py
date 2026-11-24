@@ -18,6 +18,14 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path("VERSION_MANIFEST.json")
 SCHEMA = "emoraos.file-version-manifest/1"
 COMMENTABLE = {".css", ".html", ".js", ".mjs", ".py", ".toml"}
+EXCLUDED_PARTS = {
+    ".git",
+    ".pytest_cache",
+    ".venv",
+    "__pycache__",
+    "build",
+    "dist",
+}
 OLD_VERSIONS = {
     "LICENSE": "0.1.0",
     "requirements.txt": "0.1.0",
@@ -35,7 +43,16 @@ def release() -> str:
     return value
 
 
-def files() -> list[str]:
+def git_files() -> list[str] | None:
+    top = Path(
+        subprocess.check_output(
+            ["git", "-C", str(ROOT), "rev-parse", "--show-toplevel"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+    ).resolve()
+    if top != ROOT:
+        return None
     output = subprocess.check_output(
         [
             "git",
@@ -48,11 +65,33 @@ def files() -> list[str]:
             "-z",
         ]
     )
-    names = {
+    return sorted({
         name.decode("utf-8")
         for name in output.split(b"\0")
         if name and (ROOT / name.decode("utf-8")).is_file()
-    }
+    })
+
+
+def archive_files() -> list[str]:
+    names = []
+    for path in ROOT.rglob("*"):
+        relative = path.relative_to(ROOT)
+        if not path.is_file() or EXCLUDED_PARTS.intersection(relative.parts):
+            continue
+        if path.suffix == ".pyc" or any(part.endswith(".egg-info") for part in relative.parts):
+            continue
+        names.append(relative.as_posix())
+    return names
+
+
+def files() -> list[str]:
+    try:
+        names = git_files()
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        names = None
+    if names is None:
+        names = archive_files()
+    names = set(names)
     names.add(MANIFEST.as_posix())
     return sorted(names)
 

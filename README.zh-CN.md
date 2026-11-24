@@ -174,7 +174,7 @@ python tools/version_manifest.py --write
 python tools/version_manifest.py --check
 ```
 
-检查会把清单与 `git ls-files` 及未忽略的新文件逐项比较。缺少文件、多余条目、源码标记缺失或版本格式错误都会失败。
+源码根目录是 Git 检出时，检查会把清单与 `git ls-files` 及未忽略的新文件逐项比较；解压的源码包则改用文件系统扫描。缺少文件、多余条目、源码标记缺失或版本格式错误都会失败。
 
 ## 硬件与离线边界
 

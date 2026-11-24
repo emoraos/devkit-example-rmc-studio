@@ -129,7 +129,13 @@
     "tests/test_server.py": {
       "version": "0.2.0"
     },
+    "tests/test_version_manifest.py": {
+      "version": "0.2.0"
+    },
     "tests/vitals-view.test.mjs": {
+      "version": "0.2.0"
+    },
+    "tools/__init__.py": {
       "version": "0.2.0"
     },
     "tools/check_readmes.py": {
