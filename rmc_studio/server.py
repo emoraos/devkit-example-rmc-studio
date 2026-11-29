@@ -1,6 +1,6 @@
 """Loopback HTTP server for the RMC Studio browser assets.
 
-File version: 0.2.1
+File version: 0.3.2
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ ASSETS = {
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/app.mjs": ("ui.mjs", "application/javascript; charset=utf-8"),
     "/point-cloud.mjs": ("point-cloud.mjs", "application/javascript; charset=utf-8"),
+    "/mic-polar.mjs": ("mic-polar.mjs", "application/javascript; charset=utf-8"),
     "/vitals-view.mjs": ("vitals-view.mjs", "application/javascript; charset=utf-8"),
     "/stereo-direction.mjs": (
         "stereo-direction.mjs",

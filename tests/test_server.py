@@ -1,6 +1,6 @@
 """Loopback server tests.
 
-File version: 0.2.1
+File version: 0.3.2
 """
 
 import json
@@ -29,6 +29,8 @@ class ServerTest(unittest.TestCase):
                 self.assertIn("cloudAxes", reply.read().decode())
             with urlopen(base + "/stereo/direction.mjs", timeout=2) as reply:
                 self.assertEqual(reply.read(), (WEB_ROOT.parent / "stereo/direction.mjs").read_bytes())
+            with urlopen(base + "/mic-polar.mjs", timeout=2) as reply:
+                self.assertEqual(reply.read(), (WEB_ROOT / "mic-polar.mjs").read_bytes())
             with urlopen(base + "/data.json", timeout=2) as reply:
                 self.assertEqual(json.load(reply), {"mode": "mic", "language": "zh"})
         finally:

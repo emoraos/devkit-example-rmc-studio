@@ -7,19 +7,19 @@
       "version": "0.1.0"
     },
     "README.md": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "README.zh-CN.md": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "THIRD_PARTY_NOTICES.md": {
-      "version": "0.2.0"
+      "version": "0.4.3"
     },
     "VERSION": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "VERSION_MANIFEST.json": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "app.mjs": {
       "version": "0.2.0"
@@ -28,7 +28,7 @@
       "version": "0.2.1"
     },
     "docs/API.md": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "examples/point_cloud/__main__.py": {
       "version": "0.2.1"
@@ -37,7 +37,7 @@
       "version": "0.2.1"
     },
     "examples/subscribe_radar.py": {
-      "version": "0.2.1"
+      "version": "0.4.2"
     },
     "examples/synthetic_iq.py": {
       "version": "0.2.1"
@@ -49,13 +49,13 @@
       "version": "0.2.0"
     },
     "launch.py": {
-      "version": "0.2.0"
+      "version": "0.4.3"
     },
     "plot.mjs": {
       "version": "0.2.0"
     },
     "pyproject.toml": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "radar.py": {
       "version": "0.2.0"
@@ -64,28 +64,31 @@
       "version": "0.1.0"
     },
     "rmc_studio/__init__.py": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "rmc_studio/__main__.py": {
       "version": "0.2.0"
     },
     "rmc_studio/access.py": {
-      "version": "0.2.0"
+      "version": "0.4.3"
     },
     "rmc_studio/cli.py": {
-      "version": "0.2.1"
+      "version": "0.4.2"
     },
     "rmc_studio/discovery.py": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "rmc_studio/mqtt.py": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "rmc_studio/radar/__init__.py": {
       "version": "0.2.0"
     },
+    "rmc_studio/radar/cloud_filter.py": {
+      "version": "0.4.0"
+    },
     "rmc_studio/radar/point_cloud.py": {
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     "rmc_studio/radar/profile.py": {
       "version": "0.2.0"
@@ -94,19 +97,19 @@
       "version": "0.2.0"
     },
     "rmc_studio/radar/streams.py": {
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     "rmc_studio/radar/vitals.py": {
       "version": "0.2.1"
     },
     "rmc_studio/server.py": {
-      "version": "0.2.1"
+      "version": "0.3.2"
     },
     "rmc_studio/stereo/__init__.py": {
       "version": "0.2.1"
     },
     "rmc_studio/stereo/direction.mjs": {
-      "version": "0.2.1"
+      "version": "0.4.0"
     },
     "rmc_studio/web/__init__.py": {
       "version": "0.2.0"
@@ -114,20 +117,23 @@
     "rmc_studio/web/index.html": {
       "version": "0.2.0"
     },
+    "rmc_studio/web/mic-polar.mjs": {
+      "version": "0.4.0"
+    },
     "rmc_studio/web/point-cloud.mjs": {
-      "version": "0.2.0"
+      "version": "0.4.0"
     },
     "rmc_studio/web/stereo-direction.mjs": {
       "version": "0.2.1"
     },
     "rmc_studio/web/stereo-worklet.mjs": {
-      "version": "0.2.0"
+      "version": "0.3.1"
     },
     "rmc_studio/web/style.css": {
-      "version": "0.2.0"
+      "version": "0.4.1"
     },
     "rmc_studio/web/ui.mjs": {
-      "version": "0.2.1"
+      "version": "0.4.2"
     },
     "rmc_studio/web/vitals-view.mjs": {
       "version": "0.2.0"
@@ -142,25 +148,37 @@
       "version": "0.2.0"
     },
     "tests/audio.test.mjs": {
-      "version": "0.2.1"
+      "version": "0.4.0"
+    },
+    "tests/mic-polar.test.mjs": {
+      "version": "0.4.0"
     },
     "tests/plot.test.mjs": {
-      "version": "0.2.0"
+      "version": "0.4.0"
+    },
+    "tests/test_cli_signal.py": {
+      "version": "0.2.1"
     },
     "tests/test_discovery.py": {
-      "version": "0.2.1"
+      "version": "0.4.3"
     },
     "tests/test_radar.py": {
-      "version": "0.2.1"
+      "version": "0.4.0"
+    },
+    "tests/test_sdk_transport.py": {
+      "version": "0.4.3"
     },
     "tests/test_server.py": {
-      "version": "0.2.1"
+      "version": "0.3.2"
     },
     "tests/test_version_manifest.py": {
       "version": "0.2.0"
     },
     "tests/vitals-view.test.mjs": {
       "version": "0.2.0"
+    },
+    "tests/worklet.test.mjs": {
+      "version": "0.3.1"
     },
     "tools/__init__.py": {
       "version": "0.2.0"
@@ -172,6 +190,6 @@
       "version": "0.2.1"
     }
   },
-  "release": "0.2.1",
+  "release": "0.4.3",
   "schema": "emoraos.file-version-manifest/1"
 }

@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Compatibility entry point for the packaged RMC Studio CLI.
+"""RMC Studio entry point for EmoraOS Dev Kit Manager.
 
-File version: 0.2.0
+The Manager launcher provides its emoraos_manager.whl and paho_mqtt.whl
+resources on PYTHONPATH. Standalone radar modes use the installed
+emoraos-manager distribution.
+
+File version: 0.4.3
 """
 
 from rmc_studio.cli import main

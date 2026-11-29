@@ -1,6 +1,6 @@
-"""Resolve a radar capture through the public Finnox Python SDK.
+"""Resolve a radar capture through the public EmoraOS Dev Kit Manager Python SDK.
 
-File version: 0.2.1
+File version: 0.4.3
 """
 
 from __future__ import annotations
@@ -9,12 +9,12 @@ from typing import TYPE_CHECKING
 
 from .access import CaptureSelection
 
-if TYPE_CHECKING:
-    from finnox import Client, DeviceInfo
+if TYPE_CHECKING:  # The SDK is imported by the caller (rmc_studio.mqtt.open_client).
+    from emoraos_manager import Client, DeviceInfo
 
 
 def discover_rmc(client: Client) -> tuple[DeviceInfo, ...]:
-    """List real RMC modules from one Finnox catalog snapshot."""
+    """List real RMC Module devices from one SDK catalog snapshot."""
     return tuple(
         device
         for device in client.devices()
@@ -26,7 +26,7 @@ def select_capture(client: Client, uid: str, gateway_id: str) -> CaptureSelectio
     """Get the current raw-IQ capture for a full hardware UID.
 
     Args:
-        client: Open Finnox viewer or operator SDK client.
+        client: Open viewer or operator SDK client.
         uid: Full device hardware UID copied from the catalog.
         gateway_id: Gateway from the app access file used for the stream.
 
@@ -52,5 +52,5 @@ def select_capture(client: Client, uid: str, gateway_id: str) -> CaptureSelectio
         or outputs.get("raw") is not True
         or not session.get("session_id")
     ):
-        raise ValueError("Start raw IQ capture for this RMC in Finnox first")
+        raise ValueError("Start raw IQ capture for this RMC Module in EmoraOS Dev Kit Manager first")
     return CaptureSelection(gateway_id, device.id, device.instance_id, session["session_id"])

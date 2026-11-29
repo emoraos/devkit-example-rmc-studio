@@ -1,11 +1,11 @@
-# File version: 0.2.1
+# File version: 0.4.3
 [build-system]
 requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "rmc-studio"
-version = "0.2.1"
+version = "0.4.3"
 description = "RMC Studio point-cloud, vitals and stereo-direction reference programs"
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
@@ -15,6 +15,11 @@ dependencies = [
   "numpy==2.2.6",
   "paho-mqtt==2.1.0",
 ]
+
+[project.optional-dependencies]
+# Manager provides its SDK wheel on PYTHONPATH. Standalone radar installs
+# resolve the published distribution through this extra.
+radar = ["emoraos-manager>=0.4,<0.5"]
 
 [project.scripts]
 rmc-studio = "rmc_studio.cli:main"

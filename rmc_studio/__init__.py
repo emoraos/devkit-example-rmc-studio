@@ -1,9 +1,9 @@
 """Public package for the RMC Studio reference application.
 
-File version: 0.2.1
+File version: 0.4.3
 """
 
-from .access import AccessFile, CaptureSelection, load_access
+from .access import CaptureSelection
 
-__all__ = ["AccessFile", "CaptureSelection", "__version__", "load_access"]
-__version__ = "0.2.1"
+__all__ = ["CaptureSelection", "__version__"]
+__version__ = "0.4.3"

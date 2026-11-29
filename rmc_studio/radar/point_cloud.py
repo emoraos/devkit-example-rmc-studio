@@ -1,6 +1,6 @@
 """Range spectrum and nominal point-cloud estimates from device-order IQ.
 
-File version: 0.2.0
+File version: 0.4.0
 """
 
 from __future__ import annotations
@@ -51,9 +51,19 @@ def estimate_points(
 ) -> list[dict[str, object]]:
     """Estimate reflector range and nominal X/Y/Z coordinates in metres.
 
-    X uses TX0-TX1, Y uses RX1-RX0, and Z points away from the array. The
-    geometric-centre spacing is nominal; physical angle accuracy requires a
-    target and installed-board calibration.
+    Output uses the RMC body frame in metres: +X forward, +Y left, +Z up.
+
+    View the ADT6220A front face from the target side, with the radar facing
+    the viewer. The CAD origin is the lower left of the 10 x 5.3 mm package,
+    +x right in that view, +y up, and +z toward the target. Copper centres
+    (x, y, z), in mm:
+      T1 / TX0 (3.9416, 1.0601, 0), T2 / TX1 (1.6016, 1.0601, 0)
+      R1 / RX0 (8.4879, 1.1795, 0), R2 / RX1 (8.4879, 3.5195, 0)
+    TX0 - TX1 spans +x and RX1 - RX0 spans +y, both 2.3400 mm. The
+    body axes use (X, Y, Z) = (z, x, y), with no reflection. Range and
+    points are relative to the nominal radar origin, in body-aligned axes.
+    The copper centres define geometry; target calibration validates the
+    electrical phase centres, channel signs and mounted angular accuracy.
     """
 
     wave_m = C / profile.centre_hz
@@ -80,7 +90,8 @@ def estimate_points(
             and 2 * max(TX_X_MM, RX_Y_MM) / 1000 <= wave_m
             and dx * dx + dy * dy <= 1
         ):
-            xyz = [radius * dx, radius * dy, radius * math.sqrt(1 - dx * dx - dy * dy)]
+            forward = math.sqrt(1 - dx * dx - dy * dy)
+            xyz = [radius * forward, radius * dx, radius * dy]
         points.append(
             {
                 "range_m": radius,

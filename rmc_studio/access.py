@@ -1,19 +1,15 @@
-"""Parse Finnox access files and bind one selected capture.
+"""Bind one selected capture to its radar topics.
 
-Finnox owns hardware discovery. This module validates the discovery result that
-Finnox passes to an example and keeps its MQTT identity separate from signal
-decoding.
+EmoraOS Dev Kit Manager discovers the hardware. Its Python SDK owns the MQTT
+connection. This module validates the selected capture and names its radar streams.
 
-File version: 0.2.0
+File version: 0.4.3
 """
 
-from dataclasses import dataclass, field
-import json
-from pathlib import Path
+from dataclasses import dataclass
 import re
 from typing import Any
 
-MAX_ACCESS_BYTES = 16_384
 TOKEN = re.compile(r"[A-Za-z0-9_-]{1,256}")
 
 
@@ -24,60 +20,8 @@ def _token(value: Any, name: str) -> str:
 
 
 @dataclass(frozen=True)
-class AccessFile:
-    """Validated Broker settings from a Finnox app access file."""
-
-    schema: str
-    gateway_id: str
-    host: str
-    port: int
-    username: str | None = None
-    password: str = field(default="", repr=False)
-    tls: bool = False
-
-    @classmethod
-    def from_mapping(cls, value: Any) -> "AccessFile":
-        if not isinstance(value, dict):
-            raise ValueError("Finnox app access must be an object")
-        schema = value.get("schema")
-        if schema != "finnox.app.access/1":
-            raise ValueError("Expected a Finnox app access file")
-        gateway = _token(value.get("gateway_id"), "gateway_id")
-        host = value.get("host")
-        port = value.get("port")
-        username = value.get("username")
-        password = value.get("password", "")
-        tls = value.get("tls", False)
-        if not isinstance(host, str) or not host or len(host) > 253:
-            raise ValueError("host must be a non-empty Broker hostname or address")
-        if type(port) is not int or not 1 <= port <= 65_535:
-            raise ValueError("port must be an integer from 1 to 65535")
-        if username is not None and (not isinstance(username, str) or not username):
-            raise ValueError("username must be a non-empty string when present")
-        if not isinstance(password, str):
-            raise ValueError("password must be a string")
-        if type(tls) is not bool:
-            raise ValueError("tls must be a boolean")
-        return cls(schema, gateway, host, port, username, password, tls)
-
-
-def load_access(path: str | Path) -> AccessFile:
-    """Read one bounded access file without accepting trailing data."""
-
-    with Path(path).open("rb") as source:
-        raw = source.read(MAX_ACCESS_BYTES + 1)
-    if len(raw) > MAX_ACCESS_BYTES:
-        raise ValueError("Finnox app access file is too large")
-    try:
-        value = json.loads(raw)
-    except (UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ValueError("Finnox app access file is not valid UTF-8 JSON") from error
-    return AccessFile.from_mapping(value)
-
-
-@dataclass(frozen=True)
 class CaptureSelection:
-    """One device instance and capture selected through Finnox discovery."""
+    """One device instance and capture selected through the SDK catalog."""
 
     gateway_id: str
     device_id: str
@@ -100,10 +44,16 @@ class CaptureSelection:
     def vitals_root(self) -> str:
         return f"{self.radar_prefix}radar.vitals/stream/"
 
-    def subscriptions(self, mode: str) -> list[tuple[str, int]]:
+    def streams(self, mode: str) -> list[tuple[str, str | None]]:
+        """SDK stream subscriptions as (capability, stream ID or None for all)."""
         if mode not in {"cloud", "vitals", "studio", "mic"}:
             raise ValueError(f"Unsupported mode: {mode}")
-        topics = [] if mode == "mic" else [(self.iq_topic, 0)]
+        streams: list[tuple[str, str | None]] = [] if mode == "mic" else [("radar.iq", self.capture_id)]
         if mode in {"vitals", "studio"}:
-            topics.append((f"{self.vitals_root}+/json", 0))
-        return topics
+            streams.append(("radar.vitals", None))
+        return streams
+
+    def subscriptions(self, mode: str) -> list[tuple[str, int]]:
+        """The MQTT topic filters of streams(mode), all QoS 0."""
+        topics = {"radar.iq": self.iq_topic, "radar.vitals": f"{self.vitals_root}+/json"}
+        return [(topics[capability], 0) for capability, _ in self.streams(mode)]

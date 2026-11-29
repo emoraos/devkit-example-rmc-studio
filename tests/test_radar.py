@@ -1,15 +1,13 @@
-# File version: 0.2.1
+# File version: 0.4.0
 import base64
 import json
 import math
-from pathlib import Path
-import tempfile
 from types import SimpleNamespace
 import unittest
 
 import numpy as np
 from radar import C, Profile, PhaseTrace, estimate, spectrum
-from rmc_studio.access import CaptureSelection, load_access
+from rmc_studio.access import CaptureSelection
 from rmc_studio.cli import parser
 from rmc_studio.radar import (
     RadarProfile,
@@ -17,6 +15,7 @@ from rmc_studio.radar import (
     estimate_points,
     parse_metrics,
 )
+from rmc_studio.radar.cloud_filter import CloudFilter
 from rmc_studio.web import __name__ as web_package_name
 from streams import RadarStreams
 
@@ -39,20 +38,14 @@ def iq(x=0, y=0, phase=0):
 
 
 class RadarTest(unittest.TestCase):
-    def test_public_imports_and_access_file_are_stable(self):
+    def test_public_imports_and_capture_streams_are_stable(self):
         self.assertIs(Profile, RadarProfile)
         self.assertIs(estimate, estimate_points)
         self.assertIs(RadarStreams, PackagedRadarStreams)
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "access.json"
-            path.write_text(json.dumps({
-                "schema":"finnox.app.access/1","gateway_id":"demo","host":"127.0.0.1",
-                "port":1883,"username":"app","password":"secret","tls":False,
-            }), encoding="utf-8")
-            access = load_access(path)
-        self.assertEqual((access.gateway_id, access.port), ("demo", 1883))
-        self.assertNotIn("secret", repr(access))
         selection = CaptureSelection("demo","radar","instance","capture")
+        self.assertEqual(selection.streams("cloud"), [("radar.iq", "capture")])
+        self.assertEqual(selection.streams("vitals"), [("radar.iq", "capture"), ("radar.vitals", None)])
+        self.assertEqual(selection.streams("mic"), [])
         self.assertEqual(
             selection.subscriptions("vitals"),
             [(selection.iq_topic,0),(selection.vitals_root+"+/json",0)],
@@ -79,8 +72,31 @@ class RadarTest(unittest.TestCase):
         for x, y in [(-.32,.21),(.32,.21),(-.32,-.21),(.32,-.21)]:
             p = estimate(*spectrum(iq(x,y)), profile)[0]
             distance = 19*profile.range_bin_m
-            np.testing.assert_allclose(p["xyz_m"], np.array([x,y,math.sqrt(1-x*x-y*y)])*distance,
+            np.testing.assert_allclose(p["xyz_m"], np.array([math.sqrt(1-x*x-y*y),x,y])*distance,
                                        rtol=0, atol=.0004)
+
+    def test_cloud_confirms_filters_and_expires_tracks_without_mixing_echoes(self):
+        def echo(x, y, level=30):
+            xyz = [x, y, 0.2]
+            return {"xyz_m": xyz, "range_m": math.hypot(*xyz), "level_db": level}
+
+        cloud = CloudFilter()
+        cloud.update([echo(2, .3), echo(2.6, -.6), echo(3.9, .8)], 0, .05, 40)
+        self.assertEqual(cloud.snapshot(0), [])
+        cloud.update([echo(2.58, -.52, 40), echo(2.04, .46)], .10, .05, 40)
+        points = cloud.snapshot(.10)
+        self.assertEqual([point["track_id"] for point in points], [1, 2])
+        self.assertTrue(.3 < points[0]["xyz_m"][1] < .46)
+        self.assertTrue(-.6 < points[1]["xyz_m"][1] < -.52)
+        cloud.update([], .20, .05, 40)
+        self.assertEqual(cloud.snapshot(.24), points)
+        self.assertTrue(0 < cloud.snapshot(.49)[0]["opacity"] < 1)
+        self.assertEqual(cloud.snapshot(.53), [])
+        slow = CloudFilter()
+        slow.update([echo(2, .3)], 0, .05, 1)
+        slow.update([echo(2, .3)], 1, .05, 1)
+        self.assertEqual(len(slow.snapshot(1.8)), 1)
+        self.assertEqual(slow.snapshot(2.81), [])
 
     def test_profile_must_match_active_digest_and_layout(self):
         with self.assertRaises(ValueError):

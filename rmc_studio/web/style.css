@@ -1,4 +1,4 @@
-/* File version: 0.2.0 */
+/* File version: 0.4.1 */
 :root{font-family:system-ui,sans-serif;color:#1a1e29;background:#e2effa;line-height:1.55;font-synthesis:none}
 *{box-sizing:border-box} body{margin:0} main{max-width:1100px;margin:0 auto;padding:24px 28px 48px}
 header,.heading,.controls{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
@@ -13,4 +13,85 @@ dt{font-size:13px;color:#495775}dd{margin:1px 0 0;font-weight:650;font-variant-n
 canvas{width:100%;height:auto;display:block;border-radius:10px;background:#1a1e29}
 .controls{justify-content:flex-start;margin-bottom:12px}select{max-width:100%}.readings dd{font-size:22px}.placeholder{color:#596783}
 .feature-nav{display:flex;gap:8px;margin:0 0 16px;padding:5px;background:#fff;border-radius:12px;width:max-content;max-width:100%;overflow:auto}
+.feature-nav[hidden]{display:none}
 .feature-nav button{border:0;background:transparent;white-space:nowrap}.feature-nav button[aria-pressed=true]{background:#1f48d2;color:#fff}
+
+.cloud-panel { padding: 14px; }
+.cloud-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0 0 8px;
+}
+.cloud-toolbar p { margin: 0; font-size: 13px; }
+.cloud-view {
+  overflow: hidden;
+  position: relative;
+  border-radius: 10px;
+  background: #101928;
+}
+canvas.cloud-canvas {
+  height: clamp(320px, 58vh, 640px);
+  border-radius: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.cloud-canvas:active { cursor: grabbing; }
+.cloud-canvas:focus-visible { outline: 2px solid #69baff; outline-offset: -3px; }
+.cloud-empty {
+  position: absolute;
+  inset: auto 12px 10px;
+  margin: 0;
+  color: #b7cde6;
+  pointer-events: none;
+}
+
+.mic-plot {
+  color: #d8e9f8;
+  background: #101928;
+  border-radius: 10px;
+  padding: 10px 14px 12px;
+}
+.mic-polar {
+  min-height: 205px;
+  aspect-ratio: 2.3;
+  background: transparent;
+}
+.mic-plot-footer, .mic-fade-control, .mic-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mic-plot-footer {
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid #273d55;
+  font-size: 13px;
+}
+.mic-legend { color: #b7cde6; }
+.mic-gradient {
+  width: 64px;
+  height: 6px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #4a95ff, #59ef9b);
+}
+.mic-fade-control input { width: clamp(80px, 16vw, 140px); accent-color: #75b7ff; }
+.mic-fade-control output {
+  min-width: 38px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font-variant-numeric: tabular-nums;
+}
+.mic-readout { margin-top: 14px; }
+.mic-diagnostic { min-height: 1.55em; margin: 8px 0 0; color: #495775; }
+
+.cloud-details {
+  display: flow-root;
+  overflow-anchor: none;
+}
+.cloud-details dl[hidden] { display: none; }

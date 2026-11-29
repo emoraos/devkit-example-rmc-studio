@@ -1,18 +1,20 @@
 """Command-line lifecycle for one RMC Studio example.
 
-File version: 0.2.1
+File version: 0.4.2
 """
 
 from __future__ import annotations
 
 import argparse
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
+import signal
 import sys
+import threading
 import webbrowser
 
-from .access import CaptureSelection, load_access
-from .mqtt import radar_subscription
+from .access import CaptureSelection
+from .mqtt import open_client, radar_subscription
 from .server import listener
 
 RADAR_MODES = {"cloud", "vitals", "studio"}
@@ -47,16 +49,35 @@ def _radar_connection(args: argparse.Namespace):
         raise ValueError(
             "Radar modes require --access, --device, --instance and --capture"
         )
-    access = load_access(args.access)
-    selection = CaptureSelection(
-        access.gateway_id, args.device, args.instance, args.capture
-    )
-    return radar_subscription(access, selection, mode=args.mode)
+    return _radar_stream(args)
+
+
+@contextmanager
+def _radar_stream(args: argparse.Namespace):
+    # One SDK connection; it reconnects by itself and is closed on every exit path.
+    client = open_client(args.access)
+    try:
+        selection = CaptureSelection(
+            client.connection.gateway_id, args.device, args.instance, args.capture
+        )
+        with radar_subscription(client, selection, mode=args.mode) as stream:
+            yield stream
+    finally:
+        client.close()
+
+
+def _interrupt(_signum: int, _frame: object) -> None:
+    # Handle SIGTERM from EmoraOS Dev Kit Manager like Ctrl+C so the SDK
+    # client disconnects and its threads stop.
+    raise KeyboardInterrupt
 
 
 def main(argv: list[str] | None = None) -> None:
     command = parser()
     args = command.parse_args(argv)
+    previous = None
+    if threading.current_thread() is threading.main_thread():
+        previous = signal.signal(signal.SIGTERM, _interrupt)
     try:
         connection = _radar_connection(args) if args.mode in RADAR_MODES else nullcontext()
         with connection as stream, listener(args.mode, args.language, stream) as server:
@@ -71,6 +92,9 @@ def main(argv: list[str] | None = None) -> None:
         pass
     except (OSError, RuntimeError, TimeoutError, ValueError) as error:
         command.exit(1, f"Cannot start RMC Studio: {error}\n")
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
 
 
 if __name__ == "__main__":
