@@ -8,6 +8,8 @@ RMC Studio contains three reference programs for one RMC Module:
 
 EmoraOS Dev Kit Manager discovers the hardware and connects to the inference service. RMC Studio reads the capture selected there. The browser UI and standalone callers use the same Python and JavaScript implementations.
 
+See the official [installation and setup guide](https://developers.finnox.cn/docs/emoraos/install) for the Manager and SDK, and the [RMC Studio user guide](https://developers.finnox.cn/docs/emoraos/rmc-studio) for the three examples.
+
 ## Requirements
 
 - Python 3.10 through 3.13. Node.js runs the JavaScript example and tests.

@@ -8,6 +8,8 @@ RMC Studio 提供三个用于 RMC Module 的参考程序：
 
 EmoraOS Dev Kit Manager 负责发现设备并接入推理服务。RMC Studio 读取在其中选中的一次采集。浏览器界面与独立调用者使用同一套 Python 和 JavaScript 实现。
 
+Manager 和 SDK 的安装步骤见官网[安装与环境准备](https://developers.finnox.cn/docs/emoraos/install)，三个示例的操作步骤见官网 [RMC Studio 使用指南](https://developers.finnox.cn/docs/emoraos/rmc-studio)。
+
 ## 环境要求
 
 - Python 3.10 至 3.13。运行 JavaScript 示例和测试需要 Node.js。
