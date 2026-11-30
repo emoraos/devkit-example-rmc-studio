@@ -7,19 +7,19 @@
       "version": "0.1.0"
     },
     "README.md": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "README.zh-CN.md": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "THIRD_PARTY_NOTICES.md": {
       "version": "0.4.3"
     },
     "VERSION": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "VERSION_MANIFEST.json": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "app.mjs": {
       "version": "0.2.0"
@@ -55,7 +55,7 @@
       "version": "0.2.0"
     },
     "pyproject.toml": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "radar.py": {
       "version": "0.2.0"
@@ -64,7 +64,7 @@
       "version": "0.1.0"
     },
     "rmc_studio/__init__.py": {
-      "version": "0.4.4"
+      "version": "0.4.5"
     },
     "rmc_studio/__main__.py": {
       "version": "0.2.0"
@@ -103,7 +103,7 @@
       "version": "0.2.1"
     },
     "rmc_studio/server.py": {
-      "version": "0.3.2"
+      "version": "0.4.5"
     },
     "rmc_studio/stereo/__init__.py": {
       "version": "0.2.1"
@@ -169,7 +169,7 @@
       "version": "0.4.3"
     },
     "tests/test_server.py": {
-      "version": "0.3.2"
+      "version": "0.4.5"
     },
     "tests/test_version_manifest.py": {
       "version": "0.2.0"
@@ -190,6 +190,6 @@
       "version": "0.2.1"
     }
   },
-  "release": "0.4.4",
+  "release": "0.4.5",
   "schema": "emoraos.file-version-manifest/1"
 }

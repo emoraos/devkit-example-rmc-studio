@@ -22,7 +22,7 @@ The code is validated on Ubuntu. The Python and browser layers have no Linux-onl
 ## Install from zero
 
 ```sh
-git clone --branch v0.4.4 git@github.com:emoraos/devkit-example-rmc-studio.git
+git clone git@github.com:emoraos/devkit-example-rmc-studio.git
 cd devkit-example-rmc-studio
 python3 -m venv .venv
 . .venv/bin/activate
@@ -105,7 +105,7 @@ Install the radar extra before running a radar example. Set `EMORAOS_SDK_WHEELS`
 export EMORAOS_SDK_WHEELS='/path/to/wheelhouse'
 python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" -e '.[radar]'
 # Alternative in a fresh environment
-python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" 'rmc-studio[radar]==0.4.4'
+python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" 'rmc-studio[radar]==0.4.5'
 ```
 
 Start a raw-IQ capture in EmoraOS Dev Kit Manager, then run the subscription example from the source checkout. Set the variables to a viewer access file and the hardware UID. For vitals, also enable remote inference on that capture.
@@ -205,7 +205,7 @@ The tests use generated IQ and stereo input. Run the Python suite with the radar
 
 ## Version files
 
-The current release is `0.4.4`. Each source marker identifies the release that last changed that file. `VERSION_MANIFEST.json` gives a version for every Git-tracked file, including JSON, license, text and the manifest itself.
+The current release is `0.4.5`. Each source marker identifies the release that last changed that file. `VERSION_MANIFEST.json` gives a version for every Git-tracked file, including JSON, license, text and the manifest itself.
 
 For a release, update `VERSION`, the Python package version and the markers of the source files you changed. Pass changed documents or other unmarked files to `--changed`. Unchanged files keep their prior version.
 

@@ -1,6 +1,6 @@
 """Loopback HTTP server for the RMC Studio browser assets.
 
-File version: 0.3.2
+File version: 0.4.5
 """
 
 from __future__ import annotations
@@ -11,26 +11,20 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-WEB_ROOT = Path(__file__).resolve().parent / "web"
+PACKAGE_ROOT = Path(__file__).resolve().parent
+WEB_ROOT = PACKAGE_ROOT / "web"
+# Windows extended paths do not normalize "..". Resolve each allowed URL
+# directly within the installed resource tree.
 ASSETS = {
-    "/": ("index.html", "text/html; charset=utf-8"),
-    "/style.css": ("style.css", "text/css; charset=utf-8"),
-    "/app.mjs": ("ui.mjs", "application/javascript; charset=utf-8"),
-    "/point-cloud.mjs": ("point-cloud.mjs", "application/javascript; charset=utf-8"),
-    "/mic-polar.mjs": ("mic-polar.mjs", "application/javascript; charset=utf-8"),
-    "/vitals-view.mjs": ("vitals-view.mjs", "application/javascript; charset=utf-8"),
-    "/stereo-direction.mjs": (
-        "stereo-direction.mjs",
-        "application/javascript; charset=utf-8",
-    ),
-    "/stereo/direction.mjs": (
-        "../stereo/direction.mjs",
-        "application/javascript; charset=utf-8",
-    ),
-    "/stereo-worklet.mjs": (
-        "stereo-worklet.mjs",
-        "application/javascript; charset=utf-8",
-    ),
+    "/": (WEB_ROOT / "index.html", "text/html; charset=utf-8"),
+    "/style.css": (WEB_ROOT / "style.css", "text/css; charset=utf-8"),
+    "/app.mjs": (WEB_ROOT / "ui.mjs", "application/javascript; charset=utf-8"),
+    "/point-cloud.mjs": (WEB_ROOT / "point-cloud.mjs", "application/javascript; charset=utf-8"),
+    "/mic-polar.mjs": (WEB_ROOT / "mic-polar.mjs", "application/javascript; charset=utf-8"),
+    "/vitals-view.mjs": (WEB_ROOT / "vitals-view.mjs", "application/javascript; charset=utf-8"),
+    "/stereo-direction.mjs": (WEB_ROOT / "stereo-direction.mjs", "application/javascript; charset=utf-8"),
+    "/stereo/direction.mjs": (PACKAGE_ROOT / "stereo" / "direction.mjs", "application/javascript; charset=utf-8"),
+    "/stereo-worklet.mjs": (WEB_ROOT / "stereo-worklet.mjs", "application/javascript; charset=utf-8"),
 }
 
 
@@ -50,8 +44,8 @@ def listener(mode: str, language: str, stream: Any) -> ThreadingHTTPServer:
                 data = json.dumps(content, allow_nan=False).encode()
                 content_type = "application/json"
             elif path in ASSETS:
-                name, content_type = ASSETS[path]
-                data = (WEB_ROOT / name).read_bytes()
+                asset, content_type = ASSETS[path]
+                data = asset.read_bytes()
             else:
                 self.send_error(404)
                 return
