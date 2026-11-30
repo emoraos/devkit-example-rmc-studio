@@ -7,19 +7,19 @@
       "version": "0.1.0"
     },
     "README.md": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "README.zh-CN.md": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "THIRD_PARTY_NOTICES.md": {
       "version": "0.4.3"
     },
     "VERSION": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "VERSION_MANIFEST.json": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "app.mjs": {
       "version": "0.2.0"
@@ -55,7 +55,7 @@
       "version": "0.2.0"
     },
     "pyproject.toml": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "radar.py": {
       "version": "0.2.0"
@@ -64,7 +64,7 @@
       "version": "0.1.0"
     },
     "rmc_studio/__init__.py": {
-      "version": "0.4.3"
+      "version": "0.4.4"
     },
     "rmc_studio/__main__.py": {
       "version": "0.2.0"
@@ -88,7 +88,7 @@
       "version": "0.4.0"
     },
     "rmc_studio/radar/point_cloud.py": {
-      "version": "0.4.0"
+      "version": "0.4.4"
     },
     "rmc_studio/radar/profile.py": {
       "version": "0.2.0"
@@ -190,6 +190,6 @@
       "version": "0.2.1"
     }
   },
-  "release": "0.4.3",
+  "release": "0.4.4",
   "schema": "emoraos.file-version-manifest/1"
 }

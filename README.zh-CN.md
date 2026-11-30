@@ -22,7 +22,7 @@ Manager 和 SDK 的安装步骤见官网[安装与环境准备](https://develope
 ## 从零安装
 
 ```sh
-git clone --branch v0.4.3 git@github.com:emoraos/devkit-example-rmc-studio.git
+git clone --branch v0.4.4 git@github.com:emoraos/devkit-example-rmc-studio.git
 cd devkit-example-rmc-studio
 python3 -m venv .venv
 . .venv/bin/activate
@@ -105,7 +105,7 @@ python launch.py --mode mic --language en --open-browser
 export EMORAOS_SDK_WHEELS='/path/to/wheelhouse'
 python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" -e '.[radar]'
 # 或在新的虚拟环境中安装预构建的 wheel
-python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" 'rmc-studio[radar]==0.4.3'
+python -m pip install --no-index --find-links "$EMORAOS_SDK_WHEELS" 'rmc-studio[radar]==0.4.4'
 ```
 
 在 EmoraOS Dev Kit Manager 启动原始 IQ 采集，再从源码目录运行订阅示例。把变量设为当前 Viewer 连接文件和真实硬件 UID。生理信号须在同一次采集中启用远程推理。
@@ -205,7 +205,7 @@ git diff --check
 
 ## 版本文件
 
-当前发行版本为 `0.4.3`。源码标记记录文件最后一次实质改动的发行版本。`VERSION_MANIFEST.json` 为每个 Git 跟踪文件写明版本，包括 JSON、许可证、文本文件和清单自身。
+当前发行版本为 `0.4.4`。源码标记记录文件最后一次实质改动的发行版本。`VERSION_MANIFEST.json` 为每个 Git 跟踪文件写明版本，包括 JSON、许可证、文本文件和清单自身。
 
 新发行时更新 `VERSION`、Python 包版本和实际修改的源码标记。通过 `--changed` 列出改动的文档或其他无源码标记文件。已有文件未改时保留原版本。
 

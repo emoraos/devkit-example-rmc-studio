@@ -1,6 +1,6 @@
 """Range spectrum and nominal point-cloud estimates from device-order IQ.
 
-File version: 0.4.0
+File version: 0.4.4
 """
 
 from __future__ import annotations
@@ -53,17 +53,14 @@ def estimate_points(
 
     Output uses the RMC body frame in metres: +X forward, +Y left, +Z up.
 
-    View the ADT6220A front face from the target side, with the radar facing
-    the viewer. The CAD origin is the lower left of the 10 x 5.3 mm package,
-    +x right in that view, +y up, and +z toward the target. Copper centres
-    (x, y, z), in mm:
-      T1 / TX0 (3.9416, 1.0601, 0), T2 / TX1 (1.6016, 1.0601, 0)
-      R1 / RX0 (8.4879, 1.1795, 0), R2 / RX1 (8.4879, 3.5195, 0)
-    TX0 - TX1 spans +x and RX1 - RX0 spans +y, both 2.3400 mm. The
-    body axes use (X, Y, Z) = (z, x, y), with no reflection. Range and
+    View the radar array from the target side: +x points right, +y up,
+    and +z toward the target. TX0 - TX1 spans +x and RX1 - RX0 spans +y.
+    Each antenna pair has a nominal centre spacing of 2.3400 mm.
+
+    The body axes use (X, Y, Z) = (z, x, y), with no reflection. Range and
     points are relative to the nominal radar origin, in body-aligned axes.
-    The copper centres define geometry; target calibration validates the
-    electrical phase centres, channel signs and mounted angular accuracy.
+    Target calibration validates the electrical phase centres, channel signs
+    and mounted angular accuracy.
     """
 
     wave_m = C / profile.centre_hz
