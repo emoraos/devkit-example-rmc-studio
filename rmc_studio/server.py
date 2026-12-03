@@ -1,6 +1,6 @@
 """Loopback HTTP server for the RMC Studio browser assets.
 
-File version: 0.4.6
+File version: 0.5.6
 """
 
 from __future__ import annotations
@@ -21,12 +21,23 @@ ASSETS = {
     "/app.mjs": (WEB_ROOT / "ui.mjs", "application/javascript; charset=utf-8"),
     "/point-cloud.mjs": (WEB_ROOT / "point-cloud.mjs", "application/javascript; charset=utf-8"),
     "/mic-polar.mjs": (WEB_ROOT / "mic-polar.mjs", "application/javascript; charset=utf-8"),
+    "/link-health.mjs": (WEB_ROOT / "link-health.mjs", "application/javascript; charset=utf-8"),
     "/vitals-view.mjs": (WEB_ROOT / "vitals-view.mjs", "application/javascript; charset=utf-8"),
     "/stereo-direction.mjs": (WEB_ROOT / "stereo-direction.mjs", "application/javascript; charset=utf-8"),
     "/stereo/direction.mjs": (PACKAGE_ROOT / "stereo" / "direction.mjs", "application/javascript; charset=utf-8"),
     "/stereo-worklet.mjs": (WEB_ROOT / "stereo-worklet.mjs", "application/javascript; charset=utf-8"),
 }
-DISPLAY_FIELDS = ("state", "states", "points", "phase", "phase_bin", "metrics", "rates")
+DISPLAY_FIELDS = (
+    "state",
+    "states",
+    "points",
+    "link_health", "wave_time",
+    "inference_waves", "comparison",
+    "phase", "phase_diagnostics",
+    "phase_bin",
+    "metrics", "inference_rate_trends",
+    "rates",
+)
 
 
 def listener(mode: str, language: str, stream: Any) -> ThreadingHTTPServer:

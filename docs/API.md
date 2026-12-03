@@ -52,15 +52,23 @@ As of 0.4, `xyz_m` uses the RMC body axes (+X forward, +Y left, +Z up). The fron
 
 `xyz_m` is `null` when phase coherence is insufficient or the direction falls outside the unit disk. A missing or unavailable projection returns `None`. A valid empty projection returns an empty list. Use a calibrated target to verify installed-board accuracy.
 
-## Phase and remote rates
+## Remote waveforms, rates and echo diagnostics
 
-`PhaseTrace.update(bins, power, timestamp_us)` returns `[seconds, radians]` for one continuous echo segment or `None` when no usable peak exists. A sequence gap or stale echo resets the segment. The phase page displays the bin index.
+`PhaseTrace.update(bins, power, timestamp_us)` returns `[seconds, radians]` for one continuous echo segment or `None` when no usable peak exists. A sequence gap or stale echo resets the segment. The phase samples belong to local echo diagnostics.
 
 `parse_metrics(frame)` returns `heart_rate` and `respiratory_rate` entries with `value` and `confidence`. Values are included only when `valid` is `true`, finite and positive. Confidence is included only within `[0,1]`.
 
 `VitalsTracker(result_root, capture_id, clock=monotonic)` parses the existing result topic and checks capture identity, stream generation and the unsigned 64-bit result sequence. EmoraOS Dev Kit Manager publishes that sequence as a decimal string. `snapshot(now)` returns metrics and `[relative_seconds, heart_rate, respiration_rate]` rows. A gap is represented by `[relative_seconds, null, null]`. Both collections are empty after five seconds without a result. The physiological status distinguishes waiting for radar data, waiting for the first estimate, explicit warm-up, measuring, explicit low confidence, unavailable, valid, and expired results.
 
-`RadarStreams` combines the stream boundary (`set_network(state)`, `receive(topic, frame)` and the compatibility `on_message(client, userdata, message)` for Paho-style messages), IQ decoding and these trackers. `snapshot()` returns `state`, `states`, `points`, `phase`, `phase_bin`, `metrics` and `rates`. IQ expires after two seconds and remote results after five. With an SDK that supports capture events, an explicit stop for the selected capture clears the page immediately. Located points in `points` are confirmed and smoothed across frames, with `track_id` and `opacity`. A missing echo expires after 420 ms, or after 1.8 frame periods on slower captures. A missing projection or a network change resets the filter. Direct `decode_point_cloud()` calls return one unfiltered frame.
+`RadarStreams` combines the stream boundary (`set_network(state)`, `receive(topic, frame)` and the compatibility `on_message(client, userdata, message)` for Paho-style messages), IQ decoding and these trackers. `snapshot()` returns `state`, `states`, `points`, `phase`, `phase_bin`, `inference_waves`, `metrics` and `rates`. IQ expires after two seconds and remote results after five. With an SDK that supports capture events, an explicit stop for the selected capture clears the page immediately. Located points in `points` are confirmed and smoothed across frames, with `track_id` and `opacity`. A missing echo expires after 420 ms, or after 1.8 frame periods on slower captures. A missing projection or a network change resets the filter. Direct `decode_point_cloud()` calls return one unfiltered frame.
+
+The inference page uses the optional version-1 `waveforms` projection on the current
+`finnox.cap.radar.vitals.sample/1` stream. Each channel carries normalized samples
+with offsets from its device capture timestamp. The display uses device nanoseconds
+for spacing and gaps. Duplicate timestamps are ignored and a new inference generation
+clears history. The displayed rate confidence and waveform confidence are separate.
+When a channel is missing or invalid, the inference page keeps its axes and the recent
+valid points already received on that stream.
 
 With no `--mode`, the CLI starts the integrated `studio` mode used by the EmoraOS Dev Kit Manager launcher. It exposes point-cloud, vitals and stereo tabs in one loopback page. Explicit `--mode cloud`, `--mode vitals` and `--mode mic` run one reference program.
 

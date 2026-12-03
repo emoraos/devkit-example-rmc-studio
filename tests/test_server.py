@@ -1,6 +1,6 @@
 """Loopback server tests.
 
-File version: 0.4.6
+File version: 0.5.2
 """
 
 import json
@@ -98,6 +98,8 @@ class ServerTest(unittest.TestCase):
             "profile": {"unexpected": True}, "geometry": [1, 2],
             "rf_profile": {"unexpected": True}, "radar_config_version": "private",
             "mode": "mic", "language": "en", "state": "wait_iq", "points": [],
+            "wave_time": 12.5, "waves": [[11.0, 0.1, 0.02, -0.01, 0.7, None]],
+            "inference_waves": {"respiration": {"current": True, "points": [[11.0, .1, None]]}},
         })
         server = listener("studio", "zh", private)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -106,6 +108,8 @@ class ServerTest(unittest.TestCase):
             with urlopen(f"http://127.0.0.1:{server.server_port}/data.json", timeout=2) as reply:
                 self.assertEqual(json.load(reply), {
                     "mode": "studio", "language": "zh", "state": "wait_iq", "points": [],
+                    "wave_time": 12.5,
+                    "inference_waves": {"respiration": {"current": True, "points": [[11.0, .1, None]]}},
                 })
         finally:
             server.shutdown()

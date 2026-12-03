@@ -1,9 +1,9 @@
-// File version: 0.4.7
-import {axis, pointCloudView} from './point-cloud.mjs';
+// File version: 0.5.2
+import {diagnostic as linkDiagnostic, explain} from './link-health.mjs';
+import {pointCloudView} from './point-cloud.mjs';
 import {azimuth, micPolarView, pathDifferenceMm, TRAIL_SECONDS} from './mic-polar.mjs';
 import {
-  confidencePercent,
-  hasRateSamples,
+  createMonitor,
   metricNumber,
 } from './vitals-view.mjs';
 import {direction, DirectionWindow, SPACING_M, SOUND_M_S} from '../stereo/direction.mjs';
@@ -39,7 +39,7 @@ const words={
   micFailed:'Could not start browser audio capture.',micClipped:'The signal is clipping. Lower the input gain or move the source away.',
   channels:'Received channels',
   duplicate:'The channels match. Check the selected input and stereo mode.',
-  micActive:'Capturing audio',fade:'Trail duration',low:'Lower confidence',high:'Higher confidence',
+  micActive:'Capturing audio',fade:'Trail duration',low:'Weaker correlation',high:'Stronger correlation',
   micNote:'0° left (+Y) · 90° forward (+X) · 180° right (−Y). Radius shows the absolute difference in travel distance to the two microphones. Older points are fainter; source range and front/back are unresolved.',
   path:'Acoustic path difference',
   polarLabel:'Direction trail, from 0 degrees left to 180 degrees right',
@@ -73,7 +73,7 @@ const words={
   micFailed:'浏览器无法启动音频采集。',micClipped:'音频已削波，请调低输入增益或将声源移远。',
   channels:'收到的声道数',
   duplicate:'左右声道相同，请检查所选设备及双声道设置。',
-  micActive:'正在采集音频',fade:'轨迹保留',low:'低置信度',high:'高置信度',
+  micActive:'正在采集音频',fade:'轨迹保留',low:'相关性较弱',high:'相关性较强',
   micNote:'0° 左（+Y）· 90° 前（+X）· 180° 右（−Y）。半径为两路声程差的绝对值，旧点逐渐变淡。双麦无法确定声源距离或区分前后。',
   path:'两路声程差',
   polarLabel:'声源方位轨迹，从左侧 0 度到右侧 180 度',
@@ -127,52 +127,15 @@ function list(panel,rows,css) {
  return view.root;
 }
 function fixed(value,n,unit=''){return Number.isFinite(value)?value.toFixed(n)+unit:'—';}
-function status(state) {
+function status(state,health) {
  // The status output is a live region and radar data is re-rendered every
  // 300 ms; replace its text only when it changes to avoid repeated announcements.
- const output=el('state'), text=t(state);
+ const code=linkDiagnostic(state,health);
+ const output=el('state'), text=code?explain(code,language):t(state);
  if(output.textContent!==text)output.textContent=text;
- const tone=selectedMode()==='mic'||state==='connecting'?'blue':state==='live'?'green':'amber';
+ const tone=code?'amber':selectedMode()==='mic'||state==='connecting'?'blue':state==='live'?'green':'amber';
  if(output.dataset.tone!==tone)output.dataset.tone=tone;
 }
-function canvas(panel) {
- const view=node('canvas',undefined,panel);
- view.role='img';
- view.ariaLabel=panel.dataset.label;
- view.width=900;view.height=285;
- return view.getContext('2d');
-}
-const colours=['#36b6ff','#51f4a6'];
-function graph(panel, series, labels) {
- const ctx=canvas(panel), x0=65,x1=875,y0=18,y1=250;
- ctx.font='14px system-ui';ctx.fillStyle='#e2effa';ctx.strokeStyle='#485675';
- const points=series.flatMap(row=>row.values.filter(p=>p[1]!==null));
- if(!points.length)return;
- const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
- const horizontal=axis(Math.min(...xs),Math.max(...xs),.2);
- const vertical=axis(Math.min(...ys),Math.max(...ys),.2);
- const x=v=>x0+(v-horizontal.lower)/(horizontal.upper-horizontal.lower)*(x1-x0);
- const y=v=>y1-(v-vertical.lower)/(vertical.upper-vertical.lower)*(y1-y0);
- for(const tick of horizontal.ticks)
-  ctx.fillText(tick.toFixed(horizontal.decimals)+' s',x(tick)-24,272);
- for(const tick of vertical.ticks){
-  ctx.fillText(tick.toFixed(vertical.decimals),8,y(tick)+4);
-  ctx.beginPath();ctx.moveTo(x0,y(tick));ctx.lineTo(x1,y(tick));ctx.stroke();
- }
- series.forEach(({values},i)=>{
-  ctx.strokeStyle=colours[i];ctx.fillStyle=colours[i];ctx.lineWidth=2;
-  if(labels[i])ctx.fillText(labels[i],x1-180,40+i*23);
-  ctx.beginPath();let start=true;
-  for(const [s,value] of values){
-   if(value===null){start=true;continue;}
-   if(start){
-    ctx.fillRect(x(s)-2,y(value)-2,4,4);ctx.moveTo(x(s),y(value));start=false;
-   } else ctx.lineTo(x(s),y(value));
-  }
-  ctx.stroke();
- });
-}
-
 let cloudPage;
 function createCloudPage() {
  const root=document.createElement('div');
@@ -223,27 +186,17 @@ function showCloud(data) {
  view.update(points);
 }
 
+let monitor;
 function radarData(data) {
  const state=data.states?.[selectedMode()]??data.state;
- status(state);
+ status(state,selectedMode()==='vitals'?data.link_health:undefined);
  if(selectedMode()==='cloud'){
   showCloud(data);
   return;
  }
- content.replaceChildren();
- const phase=section('phase');
- if(data.phase.length>1)graph(phase,[{values:data.phase}],[]);
- else node('p',t('noWave'),phase,'placeholder');
- node('p',t('phaseNote'),phase);
- if(Number.isInteger(data.phase_bin))list(phase,[['phaseBin',String(data.phase_bin)]]);
- const trends=section('rates'), h=data.metrics.heart_rate, r=data.metrics.respiratory_rate;
- const heartConfidence=Number.isFinite(h?.value)||state==='vitals_low_confidence'?h?.confidence:null;
- list(trends,[['heart',fixed(h?.value,1,' bpm')],['breathing',fixed(r?.value,1,' breaths/min')],
-  ['confidence',confidencePercent(heartConfidence)]],'readings');
- if(hasRateSamples(data.rates))graph(trends,[
-  {values:data.rates.map(([s,h])=>[s,h])},{values:data.rates.map(([s,_,r])=>[s,r])}],
-  [t('heart'),t('breathing')]);
- else node('p',t('noRates'),trends,'placeholder');
+ if(!monitor){content.replaceChildren();monitor=createMonitor(content);}
+ monitor.update(data,language);
+
 }
 
 let micState='micReady', devices=[], selected='', input, context, source, worklet, silent, micBusy=false, lastAudio=0, controls;
@@ -491,6 +444,7 @@ function renderFeatureNav(){
     await stopMic();
     disposePolar();
    }
+   monitor?.dispose();monitor=undefined;
    activeMode=feature;
    renderFeatureNav();
    if(activeMode==='mic')micPage();
@@ -509,7 +463,7 @@ async function radarPoll(){
  catch{
   last=undefined;
   if(selectedMode()==='cloud')showCloud(null);
-  else if(selectedMode()!=='mic')content.replaceChildren();
+  else if(selectedMode()==='vitals')monitor?.disconnected(language);
   if(selectedMode()!=='mic')status('local');
  }
  setTimeout(radarPoll,selectedMode()==='cloud'?150:300);
@@ -529,4 +483,4 @@ try{
   addEventListener('pagehide',()=>{releaseMic();});
  }
  if(selectedMode()!=='mic')await radarPoll();
-}catch{status('local');}
+}catch{status('local');setTimeout(()=>location.reload(),3000);}

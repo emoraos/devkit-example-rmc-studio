@@ -3,12 +3,14 @@
 RMC Studio contains three reference programs for one RMC Module:
 
 - Radar point cloud: range FFT and nominal antenna phase separation from the device IQ.
-- Physiological signals: local IQ phase plus heart-rate and respiratory-rate results received through the existing MQTT topics published by EmoraOS Dev Kit Manager.
+- Physiological signals: inference-service waveforms, rates and confidence received through EmoraOS Dev Kit Manager.
 - Stereo direction: browser-side direction of arrival from the RMC Module USB stereo input.
 
 EmoraOS Dev Kit Manager discovers the hardware and connects to the inference service. RMC Studio reads the capture selected there. The browser UI and standalone callers use the same Python and JavaScript implementations.
 
 See the official [installation and setup guide](https://developers.finnox.cn/docs/emoraos/install) for the Manager and SDK, and the [RMC Studio user guide](https://developers.finnox.cn/docs/emoraos/rmc-studio) for the three examples.
+
+The inference connection panel distinguishes Manager WebSocket status from the Studio MQTT subscription. Last IQ/result age and result intervals are measured locally at receipt. Sequence gaps apply to the current inference stream. Error diagnostics include their meaning and a recovery step.
 
 ## Requirements
 
@@ -150,7 +152,7 @@ import {direction, SPACING_M} from './rmc_studio/stereo/direction.mjs';
 import {confidencePercent} from './rmc_studio/web/vitals-view.mjs';
 ```
 
-Live point-cloud display needs a Manager version that supplies projected points for the current capture. Phase and remote rates remain available when the capture supplies their respective data.
+Live point-cloud display needs a Manager version that supplies projected points for the current capture. The physiological page shows waveforms and rates supplied by the inference service.
 
 See [API.md](docs/API.md) for fields, units, errors and cleanup.
 
@@ -159,10 +161,12 @@ See [API.md](docs/API.md) for fields, units, errors and cleanup.
 | Program | Input | Output |
 |---|---|---|
 | Point cloud | Projected point results from the current capture. | Range, body X/Y/Z in metres, and relative peak level in dB. +X is forward, +Y follows TX1→TX0, and +Z follows RX0→RX1. Installed phase signs and angle accuracy require target calibration. |
-| Physiological signals | Device IQ and MQTT rate results published by EmoraOS Dev Kit Manager. | Local RX0/TX0 unwrapped phase in radians against elapsed seconds, remote heart rate in bpm, respiratory rate in breaths/min, and confidence from 0 to 1 when supplied. A stale or changed result stream clears the plot. |
+| Physiological signals | Inference service results published by EmoraOS Dev Kit Manager. | Server waveform samples, heart rate, respiratory rate and each rate's confidence when supplied. |
 | Stereo direction | Live two-channel audio from the operating system. | Body-aligned bearing, inter-channel delay in microseconds, absolute path difference in millimetres, normalized correlation score and sample rate. The two microphones are 31 mm apart and the estimate uses 343 m/s. Absolute source range and front/back are unresolved. |
 
-The service does not currently return a waveform. The plotted waveform is the local radar phase; it is not a model-internal signal. The examples do not record IQ, audio or MQTT messages.
+The physiological page retains a 20-second window of server waveform samples. An unavailable channel shows a status and its axes. Recent samples from the same inference stream remain visible through gaps. A matching capture stop clears the session.
+
+The physiological page also shows a separate OpenRadar FMCW + VMD comparison. Manager supplies verified ACTIVE calibration over its local private control channel. The comparison uses a 24-second device-time window of matching continuous IQ and shows local displacement in millimetres. Service charts retain their normalized amplitude. Both sources share the device time axis. The local comparison appends measured-time updates and checks the spectral rate against autocorrelation. Raw phase diagnostics open by default. The local comparison selects a moving echo in the calibrated range gate and combines receivers in one payload chirp only when their motion agrees.
 
 ## Project layout
 

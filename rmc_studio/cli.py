@@ -1,6 +1,6 @@
 """Command-line lifecycle for one RMC Studio example.
 
-File version: 0.4.2
+File version: 0.5.6
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import sys
 import threading
 import webbrowser
 
+from . import __version__
 from .access import CaptureSelection
 from .mqtt import open_client, radar_subscription
 from .server import listener
@@ -30,6 +31,7 @@ def parser() -> argparse.ArgumentParser:
         default="studio",
         help="Run the integrated RMC Studio or one standalone example",
     )
+    command.add_argument("--version", action="version", version=f"RMC Studio {__version__}")
     command.add_argument("--language", choices=("zh", "en"), default="en")
     command.add_argument("--access", type=Path)
     command.add_argument("--device")

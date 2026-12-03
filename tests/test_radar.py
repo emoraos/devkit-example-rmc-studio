@@ -1,4 +1,4 @@
-# File version: 0.4.7
+# File version: 0.5.4
 import base64
 import json
 import math
@@ -113,7 +113,17 @@ class RadarTest(unittest.TestCase):
                 "quality":{"valid":True},"data":{"shape":[2,2,256,2],"axes":["rx","chirp","sample","iq"],
                 "dtype":"int16_le","encoding":"base64","values":base64.b64encode(iq(phase=phase)).decode()},
             })
-        self.assertEqual(streams.snapshot()["phase"], [[0,0]])
+        snapshot = streams.snapshot()
+        self.assertEqual(len(snapshot["phase"]), 3)
+        self.assertEqual(snapshot["phase"][0], [100.0, 0.0])
+        self.assertAlmostEqual(snapshot["phase"][1][1], .4, places=3)
+        self.assertEqual(snapshot["phase"][-1], [100.0, 0.0])
+        self.assertEqual(streams.waveform.snapshot(now[0])[-2][1:], [None] * 5)
+        self.assertFalse(snapshot["inference_waves"]["respiration"]["points"])
+        diagnostic = snapshot["phase_diagnostics"]
+        self.assertEqual(diagnostic["range_bin"], snapshot["phase_bin"])
+        self.assertTrue(diagnostic["current"])
+        self.assertTrue(any(y is None for _,y in diagnostic["points"]))
         for generation, sequence in [(1,"0"),(1,"2"),(2,"0"),(1,"3"),(3,"18446744073709551616")]:
             now[0]+=.5
             stream=f"capture_ws{generation}"

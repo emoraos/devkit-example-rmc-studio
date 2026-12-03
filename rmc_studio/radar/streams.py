@@ -1,6 +1,6 @@
 """Decode the existing Finnox MQTT radar topics into UI-ready snapshots.
 
-File version: 0.4.7
+File version: 0.5.6
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from rmc_studio.access import CaptureSelection
 
 from .cloud_filter import CloudFilter
 from .point_cloud import decode_point_cloud, spectrum
-from .signal import PhaseTrace
+from .signal import PhaseWaveform
 from .vitals import VitalsTracker
 
 MAX_MESSAGE_BYTES = 8192
@@ -35,6 +35,7 @@ class RadarStreams:
         clock: Callable[[], float] = time.monotonic,
         *,
         service_instance: str | None = None,
+        comparison=None,
     ) -> None:
         self.selection = CaptureSelection(gateway, device, instance, capture)
         self.instance = instance
@@ -42,6 +43,7 @@ class RadarStreams:
         self.capture = capture
         self.mode = mode
         self.service_instance = service_instance
+        self.comparison = comparison
         self.iq_topic = self.selection.iq_topic
         self.result_root = self.selection.vitals_root
         self.topics = self.selection.subscriptions(mode)
@@ -53,12 +55,17 @@ class RadarStreams:
         self.reset()
 
     def reset(self) -> None:
+        if self.comparison:
+            self.comparison.reset()
+        self.device_clock = None
+        self.manager_status = {}
+        self.manager_checked = None
         self.last_iq: float | None = None
         self.packet: int | None = None
         self.device_time: int | None = None
+        self.iq_interval_us: int | None = None
         self.clear_cloud()
-        self.trace = PhaseTrace()
-        self.phase_samples: deque[list[float]] = deque(maxlen=1200)
+        self.waveform = PhaseWaveform()
         self.vitals = VitalsTracker(
             self.result_root, self.capture, clock=self.clock
         )
@@ -94,6 +101,10 @@ class RadarStreams:
         return self.vitals.rate_samples
 
     @property
+    def phase_samples(self) -> list[list[float]]:
+        return self.waveform.phase_samples
+
+    @property
     def last_generation(self) -> int:
         return self.vitals.last_generation
 
@@ -102,8 +113,19 @@ class RadarStreams:
         with self.lock:
             if state == self.network:
                 return
-            if self.network == "connected":
-                self.reset()  # Observations of a lost connection are not current.
+            if self.network == "connected" and state != "connected":
+                if self.comparison:
+                    self.comparison.reset()
+                self.device_clock = None
+                self.manager_status = {}
+                self.manager_checked = None
+                self.waveform.mark_break(self.clock())
+                self.last_iq = None
+                self.packet = None
+                self.device_time = None
+                self.iq_interval_us = None
+                self.clear_cloud()
+                self.vitals.reset()
             self.network = state
             if state == "connected":
                 self.ready.set()
@@ -174,7 +196,7 @@ class RadarStreams:
     ) -> str | None:
         """Compatibility method for callers that feed decoded result messages."""
 
-        return self.vitals.update(topic, frame, self.clock() if now is None else now)
+        return self.vitals.update(topic, frame, self.clock() if now is None else now, self.device_clock)
 
     def iq(self, frame: dict[str, Any], now: float) -> None:
         data = frame["data"]
@@ -200,16 +222,27 @@ class RadarStreams:
         if packet == self.packet:
             return
         interval_us = None if self.device_time is None else timestamp - self.device_time
-        if interval_us is None or not 0 < interval_us < 2_000_000 or now - self.last_iq >= 2:
+        interval_limit = (
+            1.8 * self.iq_interval_us if self.iq_interval_us is not None else 1_800_000
+        )
+        if (
+            interval_us is None
+            or not 0 < interval_us <= interval_limit
+            or now - self.last_iq >= 2
+        ):
             self.clear_cloud()
-            self.trace.reset()
-            self.phase_samples.clear()
+            if self.last_iq is not None:
+                self.waveform.mark_break(now)
             interval_us = None
         elif packet != (self.packet + 1) % 2**32:
-            self.trace.reset()
-            self.phase_samples.clear()
+            self.waveform.mark_break(now)
             interval_us = None
+        self.iq_interval_us = interval_us
         self.packet, self.device_time, self.last_iq = packet, timestamp, now
+        if self.device_clock is None:
+            self.device_clock = timestamp * 1000, now
+        if self.comparison:
+            self.comparison.receive(raw, timestamp, packet, now)
         if self.mode in {"cloud", "studio"}:
             points = decode_point_cloud(frame.get("point_cloud"))
             if points is None:
@@ -221,16 +254,7 @@ class RadarStreams:
                     self.update_cloud(points, now, (interval_us or 0) / 1e6)
         if self.mode in {"vitals", "studio"}:
             bins, power = spectrum(raw)
-            sample = self.trace.update(bins, power, timestamp)
-            if sample is None or sample[0] == 0:
-                self.phase_samples.clear()
-            if sample is not None:
-                self.phase_samples.append(sample)
-                while (
-                    len(self.phase_samples) > 1
-                    and sample[0] - self.phase_samples[0][0] > 20
-                ):
-                    self.phase_samples.popleft()
+            self.waveform.update(bins, power, timestamp, now)
 
     def update_cloud(self, points: list[dict], now: float, period_s: float) -> None:
         self.cloud_filter.update(points, now, period_s)
@@ -257,10 +281,55 @@ class RadarStreams:
             return "wait_iq"
         return "vitals_unavailable"
 
+    def observe_manager(self, device: dict[str, Any]) -> None:
+        """Publish only diagnostic fields belonging to this device and capture."""
+        session = device.get("session") or {}
+        with self.lock:
+            if self.capture_stopped:
+                return
+            if (device.get("id") != self.device or device.get("instance_id") != self.instance
+                    or session.get("session_id") != self.capture):
+                self.manager_status = {}
+                self.manager_checked = None
+                return
+            state = session.get("state") or {}
+            enabled = (session.get("outputs") or {}).get("inference")
+            phase = state.get("inference")
+            phases = {"connecting", "configuring", "connected", "streaming", "warming_up",
+                      "waiting_for_data", "measuring", "valid", "low_confidence", "invalid",
+                      "reconnecting", "stopped", "error", "disabled"}
+            self.manager_status = {
+                "phase": "disabled" if enabled is False else phase if phase in phases else None,
+                "error": "INFERENCE_V3_URL" if state.get("error") == "INFERENCE_V3_URL" else None,
+            }
+            self.manager_checked = self.clock()
+
+    def observe_calibration(self, calibration, unavailable):
+        with self.lock:
+            if self.comparison and not self.capture_stopped:
+                self.comparison.calibrate(calibration, unavailable)
+
+    def link_health(self, now: float) -> dict[str, Any]:
+        manager_age = None if self.manager_checked is None else max(0, now - self.manager_checked)
+        # SDK status is sampled independently of the stream; age it out on read failures.
+        manager = self.manager_status if manager_age is not None and manager_age < 10 else {}
+        return {
+            "mqtt": self.network, "ws_phase": manager.get("phase"),
+            "inference_protocol": self.vitals.protocol,
+            "waveform_extension": self.vitals.waveform_extension,
+            "ws_error": manager.get("error"), "manager_age_s": manager_age,
+            "iq_age_s": None if self.last_iq is None else max(0, now - self.last_iq),
+            "result_age_s": None if self.last_result is None else max(0, now - self.last_result),
+            "result_interval_s": self.vitals.last_interval,
+            "result_count": self.vitals.result_count, "result_gaps": self.vitals.result_gaps,
+        }
+
     def snapshot(self) -> dict[str, Any]:
         with self.lock:
             now = self.clock()
             iq = self.last_iq is not None and now - self.last_iq < 2
+            if self.last_iq is not None and not iq:
+                self.waveform.mark_break(now)
             metrics, rates = self.vitals.snapshot(now)
             if self.capture_stopped or self.network != "connected":
                 state = "capture_stopped" if self.capture_stopped else self.network
@@ -277,8 +346,21 @@ class RadarStreams:
                         self.unresolved if self.last_cloud is not None and now - self.last_cloud < 0.25 else []
                     )
                 ) if iq else [],
-                "phase": list(self.phase_samples) if iq else [],
-                "phase_bin": self.trace.bin if iq else None,
+                "wave_time": now,
+                "comparison": (
+                    self.comparison.snapshot(now, self.vitals.waveforms.anchor or self.device_clock)
+                    if self.comparison and not self.capture_stopped else None
+                ),
+                "link_health": self.link_health(now),
+                "inference_waves": self.vitals.waveforms.snapshot(now, self.vitals.fresh(now)),
+                "phase_diagnostics": {
+                    "current": iq and self.waveform.phase_bin is not None,
+                    "range_bin": self.waveform.phase_bin if iq else None,
+                    "points": [row[:2] for row in self.waveform.snapshot(now)],
+                },
+                "phase": self.waveform.phase_samples if iq else [],
+                "phase_bin": self.waveform.phase_bin if iq else None,
                 "metrics": metrics,
+                "inference_rate_trends": self.vitals.rate_trends(now),
                 "rates": rates,
             }

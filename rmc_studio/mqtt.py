@@ -4,7 +4,7 @@ RMC Studio has no MQTT client of its own. ``emoraos_manager.Client`` reads the a
 file, connects, reconnects with a 1-30 s backoff and subscribes again; this
 module moves its stream events into a decoder. It does not parse radar payloads.
 
-File version: 0.4.8
+File version: 0.5.5
 """
 
 from __future__ import annotations
@@ -128,7 +128,10 @@ def radar_subscription(
         raise RuntimeError(f"Radar modes need emoraos-manager{SDK_REQUIREMENT}")
 
     from .radar import RadarStreams
+    from .radar.comparison import LocalComparison
+    from .radar.private_calibration import query_calibration
 
+    comparison = LocalComparison() if mode in {"vitals", "studio"} and selection.device_id.startswith("rmc_") else None
     stream = RadarStreams(
         selection.gateway_id,
         selection.device_id,
@@ -136,8 +139,13 @@ def radar_subscription(
         selection.capture_id,
         mode,
         service_instance=getattr(client, "service_instance", None),
+        comparison=comparison,
     )
     subscriptions: list[Any] = []
+    device = None
+    status_thread = None
+    calibration_thread = None
+    status_stop = threading.Event()
     capture_events = None
     pump = None
     try:
@@ -156,11 +164,51 @@ def radar_subscription(
 
             # The SDK dispatches this subscription's queue to the callback.
             capture_events = device.subscribe_events("radar.capture", capture_event)
+        if mode in {"studio", "vitals"} and selection.device_id.startswith("rmc_"):
+            def observe_status():
+                # Never block the IQ pump on an SDK management request.
+                handle = device
+                while not status_stop.is_set():
+                    try:
+                        if handle is None:
+                            handle = client.device(selection.device_id[4:], timeout=1)
+                        info = handle.refresh(timeout=1)
+                        stream.observe_manager(info.raw)
+                    except require_sdk().FinnoxError:
+                        handle = None  # Reacquire after SDK reconnect; old observations expire.
+                    if status_stop.wait(2):
+                        break
+
+            status_thread = threading.Thread(target=observe_status, name="rmc-link-status", daemon=True)
+            status_thread.start()
+        if comparison is not None:
+            def observe_calibration():
+                while not status_stop.is_set():
+                    try:
+                        if stream.capture_stopped:
+                            return
+                        stream.observe_calibration(
+                            *query_calibration(selection, getattr(client, "service_instance", None))
+                        )
+                    finally:
+                        status_stop.wait(.5)
+
+            calibration_thread = threading.Thread(
+                target=observe_calibration, name="rmc-active-calibration", daemon=True
+            )
+            calibration_thread.start()
         yield stream
     finally:
+        status_stop.set()
+        if status_thread is not None:
+            status_thread.join(timeout=3)
+        if calibration_thread is not None:
+            calibration_thread.join(timeout=2)
         if capture_events is not None:
             capture_events.close()
         if pump is not None:
             pump.stop()
+        if comparison is not None:
+            comparison.close()
         for subscription in subscriptions:
             subscription.close()
