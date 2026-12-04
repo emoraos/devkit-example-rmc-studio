@@ -1,6 +1,6 @@
 """Regression coverage for provenance, timing and lifetime of service waves.
 
-File version: 0.5.6
+File version: 0.5.7
 """
 
 import json
@@ -77,7 +77,8 @@ class InferenceWavesTest(unittest.TestCase):
         out = self.output(16)
         self.assertFalse(out["respiration"]["current"])
         self.assertEqual(len(out["respiration"]["points"]), 1)
-        self.assertEqual(self.output(32)["heartbeat"]["points"], [])
+        self.assertEqual(len(self.output(31.5)["heartbeat"]["points"]), 1)
+        self.assertEqual(self.output(32.1)["heartbeat"]["points"], [])
 
     def test_rejects_bad_device_timing_and_stale_streams(self):
         self.update(0, 10, 1, {"heartbeat": part(0, [.3, .7], .4)})

@@ -1,6 +1,6 @@
 """Decode the existing Finnox MQTT radar topics into UI-ready snapshots.
 
-File version: 0.5.6
+File version: 0.5.7
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ class RadarStreams:
         self.device_time: int | None = None
         self.iq_interval_us: int | None = None
         self.clear_cloud()
-        self.waveform = PhaseWaveform()
+        self.waveform = PhaseWaveform(history_seconds=22.0)
         self.vitals = VitalsTracker(
             self.result_root, self.capture, clock=self.clock
         )

@@ -1,8 +1,12 @@
-/* File version: 0.5.6 */
+/* File version: 0.5.8 */
 :root{font-family:system-ui,sans-serif;color:#1a1e29;background:#e2effa;line-height:1.55;font-synthesis:none}
 *{box-sizing:border-box} body{margin:0} main{max-width:1100px;margin:0 auto;padding:24px 28px 48px}
 header,.heading,.controls{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 header{border-bottom:1px solid #b6ccec;padding:0 0 18px}.brand{color:#1f48d2;font-weight:750}
+.product-brand{min-width:0}
+.product-line{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap}
+#studio-version{color:#4d5a72;font-size:13px;font-variant-numeric:tabular-nums}
+.company-name{margin:2px 0 0;color:#404a63;font-size:13px}
 h1{font-size:clamp(26px,5vw,42px);letter-spacing:-.035em;margin:20px 0}h2{font-size:19px;margin:0 0 10px}
 section{background:#fff;border-radius:16px;padding:18px 20px;margin:0 0 14px;min-width:0}
 p{margin:8px 0;color:#404a63}button,select{font:inherit;padding:6px 12px;border:1px solid #b1c4e2;border-radius:7px;color:#1a1e29;background:white}

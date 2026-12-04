@@ -1,13 +1,13 @@
 """Validate and retain server-origin waveform samples.
 
-File version: 0.5.4
+File version: 0.5.7
 """
 
 from collections import deque
 import re
 
 CHANNELS = ("respiration", "heartbeat")
-WAVE_HISTORY_SECONDS = 20.0
+WAVE_HISTORY_SECONDS = 22.0  # 20-second view plus the browser playback margin
 MAX_SAMPLES = 8
 NANOSECONDS = 1_000_000_000
 

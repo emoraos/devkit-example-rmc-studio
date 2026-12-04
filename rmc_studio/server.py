@@ -1,6 +1,6 @@
 """Loopback HTTP server for the RMC Studio browser assets.
 
-File version: 0.5.6
+File version: 0.5.8
 """
 
 from __future__ import annotations
@@ -10,6 +10,8 @@ import json
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
+
+from . import __version__
 
 PACKAGE_ROOT = Path(__file__).resolve().parent
 WEB_ROOT = PACKAGE_ROOT / "web"
@@ -50,7 +52,9 @@ def listener(mode: str, language: str, stream: Any) -> ThreadingHTTPServer:
                 return
             path = urlsplit(self.path).path
             if path == "/data.json":
-                content: dict[str, Any] = {"mode": mode, "language": language}
+                content: dict[str, Any] = {
+                    "mode": mode, "language": language, "studio_version": __version__,
+                }
                 if stream is not None:
                     snapshot = stream.snapshot()
                     content.update({key: snapshot[key] for key in DISPLAY_FIELDS if key in snapshot})

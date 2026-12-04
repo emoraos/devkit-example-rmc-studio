@@ -1,6 +1,6 @@
 """Loopback server tests.
 
-File version: 0.5.2
+File version: 0.5.8
 """
 
 import json
@@ -14,6 +14,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
+from rmc_studio import __version__
 from rmc_studio.server import ASSETS, PACKAGE_ROOT, WEB_ROOT, listener
 
 
@@ -33,6 +34,7 @@ class ServerTest(unittest.TestCase):
             with urlopen(base + "/", timeout=2) as reply:
                 page = reply.read().decode()
                 self.assertIn("RMC Studio", page)
+                self.assertIn("Finnox Technology (Shenzhen) Co., Ltd", page)
                 self.assertIn('id="features"', page)
                 self.assertEqual(reply.headers["Permissions-Policy"], "microphone=(self)")
             with urlopen(base + "/app.mjs", timeout=2) as reply:
@@ -44,7 +46,7 @@ class ServerTest(unittest.TestCase):
             with urlopen(base + "/mic-polar.mjs", timeout=2) as reply:
                 self.assertEqual(reply.read(), (WEB_ROOT / "mic-polar.mjs").read_bytes())
             with urlopen(base + "/data.json", timeout=2) as reply:
-                self.assertEqual(json.load(reply), {"mode": "mic", "language": "zh"})
+                self.assertEqual(json.load(reply), {"mode": "mic", "language": "zh", "studio_version": __version__})
             for path in ("/__init__.py", "/stereo/__init__.py", "/stereo/%2e%2e/__init__.py"):
                 with self.subTest(path=path), self.assertRaises(HTTPError) as rejected:
                     urlopen(base + path, timeout=2)
@@ -107,7 +109,7 @@ class ServerTest(unittest.TestCase):
         try:
             with urlopen(f"http://127.0.0.1:{server.server_port}/data.json", timeout=2) as reply:
                 self.assertEqual(json.load(reply), {
-                    "mode": "studio", "language": "zh", "state": "wait_iq", "points": [],
+                    "mode": "studio", "language": "zh", "studio_version": __version__, "state": "wait_iq", "points": [],
                     "wave_time": 12.5,
                     "inference_waves": {"respiration": {"current": True, "points": [[11.0, .1, None]]}},
                 })

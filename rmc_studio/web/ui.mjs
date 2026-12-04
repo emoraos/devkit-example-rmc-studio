@@ -1,4 +1,4 @@
-// File version: 0.5.2
+// File version: 0.5.8
 import {diagnostic as linkDiagnostic, explain} from './link-health.mjs';
 import {pointCloudView} from './point-cloud.mjs';
 import {azimuth, micPolarView, pathDifferenceMm, TRAIL_SECONDS} from './mic-polar.mjs';
@@ -470,6 +470,11 @@ async function radarPoll(){
 }
 try{
  const initial=await read();mode=initial.mode;language=initial.language;
+ if(typeof initial.studio_version==='string'){
+  const version=el('studio-version');
+  setText(version,'v'+initial.studio_version);
+  version.hidden=false;
+ }
  if(mode==='studio')activeMode='cloud';
  el('language').onclick=()=>{language=language==='en'?'zh':'en';languageChanged();};
  languageChanged();

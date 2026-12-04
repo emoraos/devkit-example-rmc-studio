@@ -1,4 +1,4 @@
-// File version: 0.5.6
+// File version: 0.5.7
 import {createLinkPanel} from './link-health.mjs';
 
 export function metricNumber(value, digits, unit = '') {
@@ -16,15 +16,28 @@ export function hasRateSamples(rows) {
 }
 
 const WINDOW = 20;
+export const WAVE_PLAYOUT_SECONDS = 1.55;
+
+export function displayTime(deviceClockAnchor, nowMs){
+ return deviceClockAnchor+nowMs/1000-WAVE_PLAYOUT_SECONDS;
+}
+
+export function* displayedSamples(rows,end){
+ for(const point of rows){
+  if(point[0] > end)break;
+  if(point[0] >= end-WINDOW-.5)yield point;
+ }
+}
 const CHANNELS = [
  {id:'respiration', rate:'respiratory_rate', colour:'#51f4a6'},
  {id:'heartbeat', rate:'heart_rate', colour:'#ff6a6a'},
 ];
 const LABELS = {
- zh: {respiration:'呼吸波形',heartbeat:'心搏波形',service:'推理服务',unit:'次/分',rateConfidence:'速率置信度',waveConfidence:'波形置信度',
+ zh: {respiration:'呼吸波形',heartbeat:'心搏波形',service:'推理服务',unit:'次/分',rateConfidence:'最新速率置信度',waveConfidence:'图中样点置信度',
   unavailable:'未提供',amplitude:'归一化振幅',seconds:'秒',waiting:'服务暂未提供此波形',
   rateTitle:{respiration:'呼吸率趋势',heartbeat:'心率趋势'},rateUnit:'速率 · 次/分',
   rateWaiting:'等待服务提供带设备时标的有效速率',
+  bufferLabel:seconds=>'绘图缓冲 '+seconds+' 秒 · 样点与设备时标保持原样',
   rateFooter:'最近 20 秒 · WS v3 速率按所引用帧的实际设备时标绘制。',
   phaseDetails:'原始相位计算信息',phase:'原始雷达相位',phaseUnit:'相位 · rad',
   phaseSource:'本机 IQ · 首路 RX、首个 chirp 的解缠相位',phaseWaiting:'等待有效雷达相位',rangeBin:'距离格',
@@ -39,10 +52,11 @@ const LABELS = {
    available:'本次 ACTIVE 校准已核准 · 从连续 IQ 计算',no_echo:'已核准校准 · 当前窗口无可用分量',
    stale:'本地 IQ 暂停',stopped:'采集已停止'} },
  en: {respiration:'Respiration waveform',heartbeat:'Heartbeat waveform',service:'Inference service',unit:'/min',
-  rateConfidence:'Rate confidence',waveConfidence:'Waveform confidence',unavailable:'Unavailable',amplitude:'Normalized amplitude',seconds:'s',
+  rateConfidence:'Latest rate confidence',waveConfidence:'Plotted sample confidence',unavailable:'Unavailable',amplitude:'Normalized amplitude',seconds:'s',
   waiting:'The service has not provided this waveform',
   rateTitle:{respiration:'Respiratory-rate trend',heartbeat:'Heart-rate trend'},rateUnit:'Rate · /min',
   rateWaiting:'Waiting for a valid rate with device timing',
+  bufferLabel:seconds=>'Display buffer '+seconds+' s · Original samples and device timing',
   rateFooter:'Last 20 s · WS v3 rates use the timestamps of their referenced device frames.',
   phaseDetails:'Raw phase diagnostics',phase:'Raw radar phase',phaseUnit:'Phase · rad',
   phaseSource:'Local IQ · First RX and first chirp, unwrapped phase',phaseWaiting:'Waiting for a usable radar echo',rangeBin:'Range bin',
@@ -97,7 +111,7 @@ export function serviceWave(data, channel) {
 
 function createChart(parent, channel, kind='remote') {
  const phase=kind==='phase', local=kind!=='remote';
- let rateOnly=false;
+ let rateOnly=false, rateConfidence=null;
  const amplitude=labels=>phase?labels.phaseUnit:local?labels.displacement:rateOnly?labels.rateUnit:labels.amplitude;
  const card = element(parent, 'section', 'wave-card');
  const header = element(card, 'div', 'wave-heading');
@@ -134,10 +148,8 @@ function createChart(parent, channel, kind='remote') {
   const reading=phase?(wave.current?wave.points.at(-1)?.[1]:null):local?wave.rate:m?.value;
   text(value,metricNumber(reading,phase?2:1));
   text(unit,phase?'rad':labels.unit);
-  const labelConfidence=value=>Number.isFinite(value)?confidencePercent(value):labels.unavailable;
+  rateConfidence=m?.confidence;
   score.hidden=local;
-  if(!local)text(score,labels.rateConfidence+' '+labelConfidence(m?.confidence)
-   +(rateOnly?'':' · '+labels.waveConfidence+' '+labelConfidence(wave.confidence)));
   const count=wave.points.reduce((n,p)=>n+(Number.isFinite(p[1])?1:0),0);
   const phaseReport=wave.current
    ? (Number.isInteger(wave.range_bin)?labels.rangeBin+' '+wave.range_bin:labels.phaseSource)
@@ -147,8 +159,8 @@ function createChart(parent, channel, kind='remote') {
   text(report,detail?(detail+' · '+labels.points(count)):local&&count?labels.points(count):'');
   report.hidden=!report.textContent;
   let min=Infinity,max=-Infinity;
-  for (const [time,y] of wave.points) {
-   if(Number.isFinite(y) && time>=data.wave_time-WINDOW-.5){min=Math.min(min,y);max=Math.max(max,y);}
+  for (const [,y] of displayedSamples(wave.points,data.wave_time-WAVE_PLAYOUT_SECONDS)) {
+   if(Number.isFinite(y)){min=Math.min(min,y);max=Math.max(max,y);}
   }
   if(Number.isFinite(min)){
    const pad=Math.max(.015,(max-min)*.18);
@@ -163,9 +175,11 @@ function createChart(parent, channel, kind='remote') {
   if(right<=left||bottom<=top)return;
   const a=1-Math.exp(-dt/1.8);
   const lo=targetLow??(rateOnly?0:-1), hi=targetHigh??(rateOnly?(channel.id==='respiration'?30:120):1);
-  // Expand at once to retain peaks; release the scale gradually as they age out.
-  lower=lower===undefined?lo:Math.min(lo,lower+(lo-lower)*a);
-  upper=upper===undefined?hi:Math.max(hi,upper+(hi-upper)*a);
+  // Normalized server samples use the same display scale for every refresh.
+  // Local displacement, raw phase and rate charts retain their own units.
+  const normalized=!local && !rateOnly;
+  lower=normalized?-1:lower===undefined?lo:Math.min(lo,lower+(lo-lower)*a);
+  upper=normalized?1:upper===undefined?hi:Math.max(hi,upper+(hi-upper)*a);
   const x=t=>right+(t-end)*(right-left)/WINDOW;
   const y=v=>bottom-(v-lower)*(bottom-top)/(upper-lower);
   ctx.clearRect(0,0,width,height);
@@ -182,13 +196,12 @@ function createChart(parent, channel, kind='remote') {
   }
   ctx.stroke();ctx.save();ctx.beginPath();ctx.rect(left,top,right-left,bottom-top);ctx.clip();
   ctx.lineWidth=1.9;ctx.lineJoin='round';
-  let previous=null,active=-1;
-  for(const row of rows){
-   if(row[0]<end-WINDOW-.5)continue;
+  let previous=null,active=-1, sampleConfidence=null, sampleAt=null;
+  for(const row of displayedSamples(rows,end)){
    const v=row[1];
    if(!Number.isFinite(v)){
     if(active>=0)ctx.stroke();
-    previous=null;active=-1;continue;
+    previous=null;active=-1;sampleConfidence=sampleAt=null;continue;
    }
    const px=x(row[0]),py=y(v),level=local?9:tint(row[2]);
    if(level!==active){
@@ -198,9 +211,15 @@ function createChart(parent, channel, kind='remote') {
    }
    if(previous){if(rateOnly)ctx.lineTo(px,previous[1]);ctx.lineTo(px,py);}
    else {ctx.moveTo(px,py);ctx.fillStyle=pens[level];ctx.fillRect(px-1,py-1,2,2);}
-   previous=[px,py];if(row[0]>end)break;
+   previous=[px,py];sampleConfidence=row[2];sampleAt=row[0];
   }
   if(active>=0)ctx.stroke();ctx.restore();
+  if(!local){
+   const labelConfidence=value=>Number.isFinite(value)?confidencePercent(value):labels.unavailable;
+   const onScreen=sampleAt!==null && end-sampleAt<.125 ? sampleConfidence : null;
+   text(score,labels.rateConfidence+' '+labelConfidence(rateConfidence)
+     +(rateOnly?'':' · '+labels.waveConfidence+' '+labelConfidence(onScreen)));
+  }
  }
  return {update,paint,dispose:()=>observer.disconnect()};
 }
@@ -221,7 +240,7 @@ export function createMonitor(parent) {
  const allCharts=[...charts,...localCharts,phase];
  let labels=LABELS.en,anchor=null,origin=null,lastFrame=performance.now(),id;
  function tick(now){
-  const end=(anchor??0)+now/1000-.42;
+  const end=displayTime(anchor??0,now);
   for(const {chart,points} of allCharts)chart.paint(points,end,origin??end,(now-lastFrame)/1000,labels);
   lastFrame=now;id=requestAnimationFrame(tick);
  }
@@ -235,9 +254,10 @@ export function createMonitor(parent) {
    }
    const trend=data.inference_rate_trends;
    const rateOnly=trend?.enabled===true;
-   text(caption,rateOnly?labels.rateFooter:language==='zh'
+   const explanation=rateOnly?labels.rateFooter:language==='zh'
     ? '最近 20 秒 · 推理服务提供波形样点及速率。缺失样点处保留间断。'
-    : 'Last 20 s · Waveform samples and rates come from the inference service. Missing samples leave a gap.');
+    : 'Last 20 s · Waveform samples and rates come from the inference service. Missing samples leave a gap.';
+   text(caption,explanation+' '+labels.bufferLabel(WAVE_PLAYOUT_SECONDS.toFixed(2)));
    for(const item of charts){
     const wave=rateOnly?{
      rateOnly:true,

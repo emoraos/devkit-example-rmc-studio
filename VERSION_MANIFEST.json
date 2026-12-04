@@ -7,19 +7,19 @@
       "version": "0.1.0"
     },
     "README.md": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "README.zh-CN.md": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "THIRD_PARTY_NOTICES.md": {
       "version": "0.5.3"
     },
     "VERSION": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "VERSION_MANIFEST.json": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "app.mjs": {
       "version": "0.2.0"
@@ -46,7 +46,7 @@
       "version": "0.4.6"
     },
     "index.html": {
-      "version": "0.2.0"
+      "version": "0.5.8"
     },
     "launch.py": {
       "version": "0.4.3"
@@ -55,7 +55,7 @@
       "version": "0.2.0"
     },
     "pyproject.toml": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "radar.py": {
       "version": "0.4.6"
@@ -64,7 +64,7 @@
       "version": "0.1.0"
     },
     "rmc_studio/__init__.py": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "rmc_studio/__main__.py": {
       "version": "0.2.0"
@@ -97,7 +97,7 @@
       "version": "0.5.5"
     },
     "rmc_studio/radar/inference_waves.py": {
-      "version": "0.5.4"
+      "version": "0.5.7"
     },
     "rmc_studio/radar/point_cloud.py": {
       "version": "0.4.6"
@@ -109,7 +109,7 @@
       "version": "0.5.0"
     },
     "rmc_studio/radar/streams.py": {
-      "version": "0.5.6"
+      "version": "0.5.7"
     },
     "rmc_studio/radar/vendor/__init__.py": {
       "version": "0.5.3"
@@ -124,7 +124,7 @@
       "version": "0.5.6"
     },
     "rmc_studio/server.py": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "rmc_studio/stereo/__init__.py": {
       "version": "0.2.1"
@@ -136,7 +136,7 @@
       "version": "0.2.0"
     },
     "rmc_studio/web/index.html": {
-      "version": "0.2.0"
+      "version": "0.5.8"
     },
     "rmc_studio/web/link-health.mjs": {
       "version": "0.5.6"
@@ -154,13 +154,13 @@
       "version": "0.3.1"
     },
     "rmc_studio/web/style.css": {
-      "version": "0.5.6"
+      "version": "0.5.8"
     },
     "rmc_studio/web/ui.mjs": {
-      "version": "0.5.2"
+      "version": "0.5.8"
     },
     "rmc_studio/web/vitals-view.mjs": {
-      "version": "0.5.6"
+      "version": "0.5.7"
     },
     "stereo-worklet.mjs": {
       "version": "0.2.0"
@@ -193,7 +193,7 @@
       "version": "0.4.8"
     },
     "tests/test_inference_waves.py": {
-      "version": "0.5.6"
+      "version": "0.5.7"
     },
     "tests/test_link_health.py": {
       "version": "0.5.1"
@@ -205,7 +205,7 @@
       "version": "0.4.6"
     },
     "tests/test_server.py": {
-      "version": "0.5.2"
+      "version": "0.5.8"
     },
     "tests/test_version_manifest.py": {
       "version": "0.2.0"
@@ -214,7 +214,7 @@
       "version": "0.5.4"
     },
     "tests/vitals-view.test.mjs": {
-      "version": "0.5.3"
+      "version": "0.5.7"
     },
     "tests/worklet.test.mjs": {
       "version": "0.3.1"
@@ -232,6 +232,6 @@
       "version": "0.2.1"
     }
   },
-  "release": "0.5.6",
+  "release": "0.5.8",
   "schema": "emoraos.file-version-manifest/1"
 }
